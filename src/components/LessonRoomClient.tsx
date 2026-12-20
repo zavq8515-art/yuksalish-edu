@@ -194,7 +194,7 @@ export default function LessonRoomClient({ course }: { course: Course }) {
   function handleDownloadNotes() {
     if (!activeLesson) return;
     const content = [
-      `IMRON YUKSALISH (imronyuksalish.uz)`,
+      `IMRON YUKSALISH (imron-yuksalish.uz)`,
       `Fan: ${course.name}`,
       `Modul: ${activeLesson.moduleNumber}-modul — ${activeLesson.moduleTitle}`,
       `Dars: ${activeLesson.title}`,

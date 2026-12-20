@@ -118,7 +118,7 @@ export default function Navbar() {
               Yuksalish
             </span>
             <span className="text-xs font-medium text-on-primary-container leading-none mt-1.5">
-              imronyuksalish.uz
+              imron-yuksalish.uz
             </span>
           </div>
         </Link>

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import CertificateClient from "@/components/CertificateClient";
 
 export const metadata: Metadata = {
-  title: "Elektron sertifikat — Imron Yuksalish (imronyuksalish.uz)",
+  title: "Elektron sertifikat — Imron Yuksalish (imron-yuksalish.uz)",
   description:
     "Imron Yuksalish imtihon natijalari bo'yicha elektron sertifikat.",
 };

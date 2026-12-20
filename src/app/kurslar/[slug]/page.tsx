@@ -23,7 +23,7 @@ export async function generateMetadata({
     };
   }
   return {
-    title: `${course.name} — Imron Yuksalish (imronyuksalish.uz)`,
+    title: `${course.name} — Imron Yuksalish (imron-yuksalish.uz)`,
     description: course.fullDesc,
   };
 }

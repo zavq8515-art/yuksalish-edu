@@ -55,7 +55,7 @@ export interface Course {
 }
 
 /**
- * Imron Yuksalish (imronyuksalish.uz) — Hozirgi 6 ta asosiy fan.
+ * Imron Yuksalish (imron-yuksalish.uz) — Hozirgi 6 ta asosiy fan.
  * Keyinchalik yangi fan qo'shish uchun shu ro'yxatga yangi obyekt qo'shish kifoya
  * (4-bosqichdan boshlab bu ma'lumotlar Supabase bazasiga ko'chiriladi).
  * Eslatma: Narxlar, o'quvchilar soni va sharhlar hozircha namuna (demo) ma'lumotlardir.

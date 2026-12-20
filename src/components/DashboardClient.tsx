@@ -241,7 +241,7 @@ export default function DashboardClient() {
         <div className="pt-4 border-t border-primary-container text-xs text-on-primary-container">
           <p className="truncate">{profile.email}</p>
           <p className="mt-1 text-on-primary-container/70">
-            imronyuksalish.uz • 5-bosqich
+            imron-yuksalish.uz • 5-bosqich
           </p>
         </div>
       </aside>

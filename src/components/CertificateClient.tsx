@@ -57,7 +57,7 @@ export default function CertificateClient() {
           {/* Header Seal */}
           <div className="flex flex-col items-center gap-2">
             <span className="px-3.5 py-1 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold tracking-wide uppercase">
-              Imron Yuksalish • imronyuksalish.uz
+              Imron Yuksalish • imron-yuksalish.uz
             </span>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-primary tracking-tight mt-2">
               ELEKTRON SERTIFIKAT
@@ -119,7 +119,7 @@ export default function CertificateClient() {
               <p className="font-semibold text-primary">
                 Imron Yuksalish Ma&apos;muriyati
               </p>
-              <p>imronyuksalish.uz — Raqamli ta&apos;lim ekotizimi</p>
+              <p>imron-yuksalish.uz — Raqamli ta&apos;lim ekotizimi</p>
             </div>
           </div>
         </div>

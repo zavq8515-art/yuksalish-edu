@@ -420,7 +420,7 @@ export default function AdminDashboardClient() {
       <section className="bg-primary text-on-primary rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <span className="inline-block px-3 py-1 rounded-full bg-success text-white text-xs font-semibold">
-            ADMIN BOSHQARUV MARKAZI • imronyuksalish.uz
+            ADMIN BOSHQARUV MARKAZI • imron-yuksalish.uz
           </span>
           <h1 className="font-display text-2xl sm:text-3xl font-bold mt-2">
             Imron Yuksalish — To&apos;liq nazorat paneli

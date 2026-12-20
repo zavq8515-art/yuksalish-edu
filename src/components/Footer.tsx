@@ -19,7 +19,7 @@ export default function Footer() {
                 Yuksalish
               </span>
               <span className="text-xs font-mono px-2 py-0.5 rounded bg-primary-container text-on-primary-container">
-                imronyuksalish.uz
+                imron-yuksalish.uz
               </span>
             </div>
             <p className="text-sm text-on-primary-container max-w-md">
@@ -56,7 +56,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-8 pt-6 border-t border-primary-container flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-on-primary-container/80">
-          <p>© 2026 Imron Yuksalish (imronyuksalish.uz). Barcha huquqlar himoyalangan.</p>
+          <p>© 2026 Imron Yuksalish (imron-yuksalish.uz). Barcha huquqlar himoyalangan.</p>
           <p>O&apos;zbekiston zamonaviy raqamli ta&apos;lim platformasi</p>
         </div>
       </div>

@@ -227,7 +227,7 @@ export default function Home() {
               Abituriyentlar, talabalar, o&apos;qituvchilar va maktab
               o&apos;quvchilari uchun barcha fanlardan sifatli video darslar,
               interaktiv testlar va professional imtihonga tayyorgarlik —
-              barchasi <strong>imronyuksalish.uz</strong> platformasida.
+              barchasi <strong>imron-yuksalish.uz</strong> platformasida.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-1">
@@ -528,7 +528,7 @@ export default function Home() {
           <div className="bg-primary text-on-primary rounded-2xl p-8 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
               <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-primary-container text-cyan-accent">
-                imronyuksalish.uz
+                imron-yuksalish.uz
               </span>
               <h2 className="font-display text-2xl sm:text-3xl font-bold">
                 Bugunoq bilimingizni sinab ko&apos;ring
