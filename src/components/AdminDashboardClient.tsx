@@ -1,0 +1,949 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, type FormEvent } from "react";
+import { COURSES } from "@/data/courses";
+import { createClient } from "@/lib/supabase/client";
+
+interface PaymentRequestRow {
+  id: string;
+  user_id: string;
+  student_name: string;
+  student_email: string;
+  phone: string;
+  course_slug: string;
+  amount_label: string;
+  receipt_image: string;
+  note: string | null;
+  status: "pending" | "approved" | "rejected";
+  admin_note: string | null;
+  created_at: string;
+}
+
+interface LessonRow {
+  id: string;
+  course_slug: string;
+  module_number: number;
+  title: string;
+  video_url: string | null;
+  pdf_url: string | null;
+  description: string | null;
+  homework_prompt: string | null;
+  created_at: string;
+}
+
+export default function AdminDashboardClient() {
+  const [status, setStatus] = useState<
+    "loading" | "unauth" | "forbidden" | "allowed"
+  >("loading");
+  const [userEmail, setUserEmail] = useState("");
+  const [userId, setUserId] = useState("");
+  const [userRole, setUserRole] = useState("student");
+  const [dbError, setDbError] = useState<string | null>(null);
+
+  const [activeTab, setActiveTab] = useState<"cheklar" | "narxlar" | "darslar">(
+    "cheklar"
+  );
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Tab 1: Payment Requests
+  const [requests, setRequests] = useState<PaymentRequestRow[]>([]);
+  const [previewImg, setPreviewImg] = useState<string | null>(null);
+
+  // Tab 2: Course Prices + Card Settings
+  const [prices, setPrices] = useState<Record<string, string>>(() => {
+    const initial: Record<string, string> = {};
+    for (const c of COURSES) initial[c.slug] = c.priceLabel;
+    return initial;
+  });
+  const [cardNumber, setCardNumber] = useState("8600 0000 0000 0000");
+  const [cardHolder, setCardHolder] = useState("YUKSALISH EDU");
+  const [bankName, setBankName] = useState("Uzcard / Humo");
+  const [supportTelegram, setSupportTelegram] = useState("@yuksalishedu_uz");
+  const [instructions, setInstructions] = useState(
+    "Karta raqamiga to'lov qiling, chek skrinshotini yuklang va yuboring. Administrator tekshirib kursingizni ochib beradi."
+  );
+  const [savingSettings, setSavingSettings] = useState(false);
+
+  // Tab 3: Lessons CMS
+  const [lessons, setLessons] = useState<LessonRow[]>([]);
+  const [editingLessonId, setEditingLessonId] = useState<string | null>(null);
+  const [lessonCourseSlug, setLessonCourseSlug] = useState(COURSES[0].slug);
+  const [lessonModule, setLessonModule] = useState(1);
+  const [lessonTitle, setLessonTitle] = useState("");
+  const [lessonVideoUrl, setLessonVideoUrl] = useState("");
+  const [lessonPdfUrl, setLessonPdfUrl] = useState("");
+  const [lessonDesc, setLessonDesc] = useState("");
+  const [lessonHomework, setLessonHomework] = useState("");
+  const [savingLesson, setSavingLesson] = useState(false);
+
+  function showToast(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast(null), 4000);
+  }
+
+  useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) {
+      setStatus("unauth");
+      return;
+    }
+
+    async function loadAdminData() {
+      const { data } = await supabase!.auth.getUser();
+      if (!data.user) {
+        setStatus("unauth");
+        return;
+      }
+
+      setUserEmail(data.user.email ?? "");
+      setUserId(data.user.id);
+
+      const { data: profileRow, error } = await supabase!
+        .from("profiles")
+        .select("role")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      if (error) {
+        setDbError(error.message);
+      }
+
+      const role = profileRow?.role || "student";
+      setUserRole(role);
+
+      if (role !== "admin") {
+        setStatus("forbidden");
+        return;
+      }
+
+      setStatus("allowed");
+
+      // Load payment requests
+      const { data: reqData } = await supabase!
+        .from("payment_requests")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (reqData) setRequests(reqData as PaymentRequestRow[]);
+
+      // Load course prices
+      const { data: csData } = await supabase!
+        .from("course_settings")
+        .select("course_slug, price_label");
+      if (csData && csData.length > 0) {
+        setPrices((prev) => {
+          const copy = { ...prev };
+          for (const row of csData) copy[row.course_slug] = row.price_label;
+          return copy;
+        });
+      }
+
+      // Load payment card settings
+      const { data: psRow } = await supabase!
+        .from("payment_settings")
+        .select("*")
+        .eq("id", 1)
+        .maybeSingle();
+      if (psRow) {
+        setCardNumber(psRow.card_number);
+        setCardHolder(psRow.card_holder);
+        setBankName(psRow.bank_name);
+        setSupportTelegram(psRow.support_telegram);
+        setInstructions(psRow.instructions);
+      }
+
+      // Load lessons
+      const { data: lessonData } = await supabase!
+        .from("lessons")
+        .select(
+          "id, course_slug, module_number, title, video_url, pdf_url, description, homework_prompt, created_at"
+        )
+        .order("created_at", { ascending: false });
+      if (lessonData) setLessons(lessonData as LessonRow[]);
+    }
+
+    loadAdminData();
+  }, []);
+
+  function getCourseName(slug: string) {
+    return COURSES.find((c) => c.slug === slug)?.name || slug;
+  }
+
+  async function handleReviewPayment(
+    req: PaymentRequestRow,
+    newStatus: "approved" | "rejected"
+  ) {
+    const supabase = createClient();
+    if (!supabase) return;
+
+    const { error } = await supabase
+      .from("payment_requests")
+      .update({
+        status: newStatus,
+        reviewed_at: new Date().toISOString(),
+        admin_note:
+          newStatus === "approved"
+            ? "To'lov tasdiqlandi, kurs ochildi."
+            : "Chek tasdiqlanmadi. Iltimos, qayta tekshiring.",
+      })
+      .eq("id", req.id);
+
+    if (error) {
+      showToast("Xatolik: " + error.message);
+      return;
+    }
+
+    if (newStatus === "approved") {
+      await supabase.from("enrollments").upsert(
+        {
+          user_id: req.user_id,
+          course_slug: req.course_slug,
+          approved_by: userId,
+        },
+        { onConflict: "user_id,course_slug" }
+      );
+    }
+
+    setRequests((prev) =>
+      prev.map((item) =>
+        item.id === req.id ? { ...item, status: newStatus } : item
+      )
+    );
+    showToast(
+      newStatus === "approved"
+        ? `✓ ${req.student_name} uchun ${getCourseName(req.course_slug)} kursi ochildi!`
+        : `Chek rad etildi.`
+    );
+  }
+
+  async function handleSavePricesAndCard(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const supabase = createClient();
+    if (!supabase) return;
+
+    setSavingSettings(true);
+
+    // Save all 6 course prices
+    const upserts = COURSES.map((c) => ({
+      course_slug: c.slug,
+      price_label: prices[c.slug] || c.priceLabel,
+      updated_at: new Date().toISOString(),
+    }));
+    const { error: priceErr } = await supabase
+      .from("course_settings")
+      .upsert(upserts, { onConflict: "course_slug" });
+
+    // Save card settings
+    const { error: cardErr } = await supabase.from("payment_settings").upsert(
+      {
+        id: 1,
+        card_number: cardNumber.trim(),
+        card_holder: cardHolder.trim(),
+        bank_name: bankName.trim(),
+        support_telegram: supportTelegram.trim(),
+        instructions: instructions.trim(),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "id" }
+    );
+
+    setSavingSettings(false);
+
+    if (priceErr || cardErr) {
+      showToast(
+        "Saqlashda xatolik (stage9_5_cms_payments.sql ni Run qilganingizni tekshiring): " +
+          (priceErr?.message || cardErr?.message)
+      );
+      return;
+    }
+
+    showToast(
+      "✓ Barcha kurs narxlari va to'lov karta rekvizitlari muvaffaqiyatli saqlandi!"
+    );
+  }
+
+  async function handleSaveLesson(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!lessonTitle.trim()) return;
+    const supabase = createClient();
+    if (!supabase) return;
+
+    setSavingLesson(true);
+
+    const payload = {
+      course_slug: lessonCourseSlug,
+      module_number: lessonModule,
+      title: lessonTitle.trim(),
+      video_url: lessonVideoUrl.trim() || null,
+      pdf_url: lessonPdfUrl.trim() || null,
+      description: lessonDesc.trim() || null,
+      homework_prompt: lessonHomework.trim() || null,
+    };
+
+    if (editingLessonId) {
+      const { data, error } = await supabase
+        .from("lessons")
+        .update(payload)
+        .eq("id", editingLessonId)
+        .select("*")
+        .single();
+      setSavingLesson(false);
+
+      if (error) {
+        showToast("Tahrirlashda xatolik: " + error.message);
+        return;
+      }
+      if (data) {
+        setLessons((prev) =>
+          prev.map((l) => (l.id === editingLessonId ? (data as LessonRow) : l))
+        );
+      }
+      resetLessonForm();
+      showToast("✓ Dars muvaffaqiyatli yangilandi!");
+    } else {
+      const { data, error } = await supabase
+        .from("lessons")
+        .insert({ ...payload, created_by: userId })
+        .select("*")
+        .single();
+      setSavingLesson(false);
+
+      if (error) {
+        showToast("Qo'shishda xatolik: " + error.message);
+        return;
+      }
+      if (data) {
+        setLessons((prev) => [data as LessonRow, ...prev]);
+      }
+      resetLessonForm();
+      showToast("✓ Yangi video dars va uy vazifasi saytga qo'shildi!");
+    }
+  }
+
+  function startEditLesson(l: LessonRow) {
+    setEditingLessonId(l.id);
+    setLessonCourseSlug(l.course_slug);
+    setLessonModule(l.module_number);
+    setLessonTitle(l.title);
+    setLessonVideoUrl(l.video_url || "");
+    setLessonPdfUrl(l.pdf_url || "");
+    setLessonDesc(l.description || "");
+    setLessonHomework(l.homework_prompt || "");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function resetLessonForm() {
+    setEditingLessonId(null);
+    setLessonTitle("");
+    setLessonVideoUrl("");
+    setLessonPdfUrl("");
+    setLessonDesc("");
+    setLessonHomework("");
+  }
+
+  async function handleDeleteLesson(id: string) {
+    const supabase = createClient();
+    if (!supabase) return;
+    const { error } = await supabase.from("lessons").delete().eq("id", id);
+    if (error) {
+      showToast("O'chirishda xatolik: " + error.message);
+      return;
+    }
+    setLessons((prev) => prev.filter((l) => l.id !== id));
+    showToast("Dars o'chirildi.");
+  }
+
+  if (status === "loading") {
+    return (
+      <main className="flex-1 flex items-center justify-center p-12 text-sm text-on-surface-variant">
+        Administrator huquqlari tekshirilmoqda...
+      </main>
+    );
+  }
+
+  if (status === "unauth") {
+    return (
+      <main className="flex-1 flex items-center justify-center p-8">
+        <div className="max-w-md w-full bg-surface-lowest border border-outline-variant rounded-2xl p-8 text-center space-y-4">
+          <h1 className="font-display text-2xl font-bold text-primary">
+            Administrator paneli
+          </h1>
+          <p className="text-sm text-on-surface-variant">
+            Admin paneliga kirish uchun avval tizimga kiring.
+          </p>
+          <Link
+            href="/kirish"
+            className="inline-flex px-6 py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-sm font-semibold"
+          >
+            Kirish sahifasiga o&apos;tish
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  if (status === "forbidden") {
+    return (
+      <main className="flex-1 flex items-center justify-center p-8">
+        <div className="max-w-xl w-full bg-surface-lowest border border-outline-variant rounded-2xl p-8 space-y-4">
+          <span className="inline-block px-3 py-1 rounded-full bg-error-container text-error text-xs font-semibold">
+            Kirish taqiqlangan • Faqat Administrator uchun
+          </span>
+          <h1 className="font-display text-2xl font-bold text-primary">
+            Sizda Administrator (admin) roli yo&apos;q
+          </h1>
+          <p className="text-sm text-on-surface-variant leading-relaxed">
+            Joriy hisobingiz: <strong>{userEmail}</strong> (Rol:{" "}
+            <code>{userRole}</code>).
+          </p>
+          {dbError && (
+            <p className="text-xs text-error bg-error-container p-3 rounded-lg">
+              Baza xatosi: {dbError}
+            </p>
+          )}
+          <Link
+            href="/kabinet"
+            className="inline-flex px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-sm font-semibold"
+          >
+            Shaxsiy kabinetga qaytish
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  const pendingCount = requests.filter((r) => r.status === "pending").length;
+
+  return (
+    <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col gap-6">
+      {/* Header Banner */}
+      <section className="bg-primary text-on-primary rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span className="inline-block px-3 py-1 rounded-full bg-success text-white text-xs font-semibold">
+            ADMIN BOSHQARUV MARKAZI • yuksalishedu.uz
+          </span>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold mt-2">
+            Yuksalish Edu — To&apos;liq nazorat paneli
+          </h1>
+          <p className="text-sm text-on-primary-container mt-1">
+            Administrator: {userEmail} • Kod yozmasdan hamma narsani shu yerdan
+            boshqaring.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/tolov"
+            className="px-4 py-2 rounded-lg bg-primary-container text-on-primary hover:bg-secondary text-sm font-semibold transition-colors"
+          >
+            To&apos;lov sahifasi ↗
+          </Link>
+          <Link
+            href="/fanlar"
+            className="px-4 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue text-sm font-semibold transition-colors"
+          >
+            Fanlarni ko&apos;rish ↗
+          </Link>
+        </div>
+      </section>
+
+      {toast && (
+        <div className="p-4 rounded-xl bg-success-container border border-success/30 text-success text-sm font-semibold">
+          {toast}
+        </div>
+      )}
+
+      {/* 3 MAIN TABS */}
+      <div className="flex flex-wrap gap-2 border-b border-outline-variant pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab("cheklar")}
+          className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer flex items-center gap-2 ${
+            activeTab === "cheklar"
+              ? "bg-primary text-on-primary"
+              : "bg-surface-lowest border border-outline-variant text-primary hover:bg-surface-low"
+          }`}
+        >
+          <span>To&apos;lov cheklari</span>
+          {pendingCount > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-warning text-white text-xs font-bold">
+              {pendingCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("narxlar")}
+          className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+            activeTab === "narxlar"
+              ? "bg-primary text-on-primary"
+              : "bg-surface-lowest border border-outline-variant text-primary hover:bg-surface-low"
+          }`}
+        >
+          Kurs narxlari va Karta
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("darslar")}
+          className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+            activeTab === "darslar"
+              ? "bg-primary text-on-primary"
+              : "bg-surface-lowest border border-outline-variant text-primary hover:bg-surface-low"
+          }`}
+        >
+          Darslar, mavzular va vazifalar ({lessons.length})
+        </button>
+      </div>
+
+      {/* TAB 1: RECEIPTS / MANUAL PAYMENT APPROVAL */}
+      {activeTab === "cheklar" && (
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-xl font-bold text-primary">
+              Kelgan to&apos;lov cheklari ({requests.length})
+            </h2>
+          </div>
+
+          {requests.length === 0 ? (
+            <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-8 text-center text-sm text-on-surface-variant">
+              Hali hech kim to&apos;lov cheki yubormagan. O&apos;quvchilar{" "}
+              <Link href="/tolov" className="text-secondary font-semibold">
+                /tolov
+              </Link>{" "}
+              sahifasidan chek yuborganida, bu yerda rasmi bilan chiqadi va 1
+              bosishda tasdiqlaysiz.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {requests.map((req) => (
+                <article
+                  key={req.id}
+                  className="bg-surface-lowest border border-outline-variant rounded-2xl p-5 flex flex-col gap-4"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-display font-bold text-base text-primary">
+                        {req.student_name}
+                      </h3>
+                      <p className="text-xs text-on-surface-variant">
+                        {req.phone} • {req.student_email}
+                      </p>
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-xs font-semibold shrink-0 ${
+                        req.status === "approved"
+                          ? "bg-success-container text-success"
+                          : req.status === "rejected"
+                          ? "bg-error-container text-error"
+                          : "bg-warning-container text-warning"
+                      }`}
+                    >
+                      {req.status === "approved"
+                        ? "✓ Tasdiqlangan"
+                        : req.status === "rejected"
+                        ? "✕ Rad etilgan"
+                        : "⏳ Kutilmoqda"}
+                    </span>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-surface-low text-sm flex justify-between">
+                    <span className="font-semibold text-primary">
+                      {getCourseName(req.course_slug)}
+                    </span>
+                    <span className="font-mono font-bold text-secondary">
+                      {req.amount_label}
+                    </span>
+                  </div>
+
+                  {req.note && (
+                    <p className="text-xs text-on-surface-variant">
+                      Izoh: {req.note}
+                    </p>
+                  )}
+
+                  {/* Receipt Image Preview */}
+                  <button
+                    type="button"
+                    onClick={() => setPreviewImg(req.receipt_image)}
+                    className="rounded-xl overflow-hidden border border-outline-variant bg-surface-low cursor-pointer hover:opacity-90 transition-opacity"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={req.receipt_image}
+                      alt="To'lov cheki"
+                      className="w-full h-48 object-contain"
+                    />
+                  </button>
+
+                  {req.status === "pending" && (
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleReviewPayment(req, "approved")}
+                        className="flex-1 py-2.5 rounded-lg bg-success text-white hover:opacity-90 text-xs sm:text-sm font-semibold cursor-pointer"
+                      >
+                        ✓ Tasdiqlash (Kursni ochish)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleReviewPayment(req, "rejected")}
+                        className="px-4 py-2.5 rounded-lg bg-error-container text-error hover:bg-error hover:text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors"
+                      >
+                        ✕ Rad etish
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB 2: COURSE PRICES & CARD SETTINGS */}
+      {activeTab === "narxlar" && (
+        <form
+          onSubmit={handleSavePricesAndCard}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6"
+        >
+          <section className="lg:col-span-6 bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
+            <h2 className="font-display text-xl font-bold text-primary">
+              6 ta fan narxlarini tahrirlash
+            </h2>
+            <p className="text-xs text-on-surface-variant">
+              Bu yerda o&apos;zgartirgan narxlaringiz saytdagi Fanlar katalogi va
+              To&apos;lov sahifasida darhol yangilanadi.
+            </p>
+            <div className="flex flex-col gap-3">
+              {COURSES.map((c) => (
+                <div
+                  key={c.slug}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-surface-low border border-outline-variant"
+                >
+                  <label
+                    htmlFor={`price-${c.slug}`}
+                    className="text-sm font-semibold text-primary"
+                  >
+                    {c.name}
+                  </label>
+                  <input
+                    id={`price-${c.slug}`}
+                    type="text"
+                    value={prices[c.slug] || ""}
+                    onChange={(e) =>
+                      setPrices((prev) => ({
+                        ...prev,
+                        [c.slug]: e.target.value,
+                      }))
+                    }
+                    className="sm:w-48 px-3 py-2 rounded-lg border border-outline-variant bg-surface-lowest text-sm font-mono text-primary"
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="lg:col-span-6 bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
+            <h2 className="font-display text-xl font-bold text-primary">
+              To&apos;lov qabul qiluvchi karta sozlamalari
+            </h2>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  Karta raqami (Humo / Uzcard)
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={cardNumber}
+                  onChange={(e) => setCardNumber(e.target.value)}
+                  className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm font-mono"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  Karta egasi ismi
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={cardHolder}
+                  onChange={(e) => setCardHolder(e.target.value)}
+                  className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-semibold text-primary">
+                    Karta turi
+                  </label>
+                  <input
+                    type="text"
+                    value={bankName}
+                    onChange={(e) => setBankName(e.target.value)}
+                    className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-semibold text-primary">
+                    Yordam Telegram
+                  </label>
+                  <input
+                    type="text"
+                    value={supportTelegram}
+                    onChange={(e) => setSupportTelegram(e.target.value)}
+                    className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  O&apos;quvchilar uchun to&apos;lov yo&apos;riqnomasi
+                </label>
+                <textarea
+                  rows={3}
+                  value={instructions}
+                  onChange={(e) => setInstructions(e.target.value)}
+                  className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingSettings}
+                className="mt-2 py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold cursor-pointer transition-colors"
+              >
+                {savingSettings
+                  ? "Saqlanmoqda..."
+                  : "Narxlar va karta sozlamalarini saqlash"}
+              </button>
+            </div>
+          </section>
+        </form>
+      )}
+
+      {/* TAB 3: LESSONS, TOPICS & HOMEWORK CMS */}
+      {activeTab === "darslar" && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <section className="lg:col-span-6 bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-xl font-bold text-primary">
+                {editingLessonId
+                  ? "Darsni tahrirlash"
+                  : "Yangi video dars va vazifa qo'shish"}
+              </h2>
+              {editingLessonId && (
+                <button
+                  type="button"
+                  onClick={resetLessonForm}
+                  className="text-xs font-semibold text-secondary cursor-pointer"
+                >
+                  Bekor qilish
+                </button>
+              )}
+            </div>
+
+            <form onSubmit={handleSaveLesson} className="flex flex-col gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2 flex flex-col gap-1">
+                  <label className="text-xs font-semibold text-primary">
+                    Fan
+                  </label>
+                  <select
+                    value={lessonCourseSlug}
+                    onChange={(e) => setLessonCourseSlug(e.target.value)}
+                    className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                  >
+                    {COURSES.map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-semibold text-primary">
+                    Modul
+                  </label>
+                  <select
+                    value={lessonModule}
+                    onChange={(e) => setLessonModule(Number(e.target.value))}
+                    className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                  >
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <option key={n} value={n}>
+                        {n}-modul
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  Dars mavzusi nomi
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={lessonTitle}
+                  onChange={(e) => setLessonTitle(e.target.value)}
+                  placeholder="Masalan: 1.1. Kvadrat tenglamalar"
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  Video havolasi (YouTube / youtu.be / Vimeo)
+                </label>
+                <input
+                  type="url"
+                  value={lessonVideoUrl}
+                  onChange={(e) => setLessonVideoUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  PDF konspekt havolasi (ixtiyoriy)
+                </label>
+                <input
+                  type="url"
+                  value={lessonPdfUrl}
+                  onChange={(e) => setLessonPdfUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  Dars qisqacha tavsifi
+                </label>
+                <textarea
+                  rows={2}
+                  value={lessonDesc}
+                  onChange={(e) => setLessonDesc(e.target.value)}
+                  placeholder="Bu darsda o'quvchi nimalarni o'rganadi..."
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  Uy vazifasi topshirig&apos;i
+                </label>
+                <textarea
+                  rows={2}
+                  value={lessonHomework}
+                  onChange={(e) => setLessonHomework(e.target.value)}
+                  placeholder="Masalan: Darslikdan 12–18-misollarni ishlab javobini yozing..."
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingLesson}
+                className="py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold cursor-pointer transition-colors"
+              >
+                {savingLesson
+                  ? "Saqlanmoqda..."
+                  : editingLessonId
+                  ? "O'zgarishlarni saqlash"
+                  : "Darsni saytga qo'shish"}
+              </button>
+            </form>
+          </section>
+
+          <section className="lg:col-span-6 bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
+            <h2 className="font-display text-xl font-bold text-primary">
+              Saytdagi barcha video darslar ({lessons.length})
+            </h2>
+
+            {lessons.length === 0 ? (
+              <p className="text-sm text-on-surface-variant">
+                Hali video dars qo&apos;shilmagan.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-3 max-h-[540px] overflow-y-auto">
+                {lessons.map((l) => (
+                  <div
+                    key={l.id}
+                    className="p-4 rounded-xl bg-surface-low border border-outline-variant flex flex-col gap-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-secondary">
+                        {getCourseName(l.course_slug)} • {l.module_number}-modul
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => startEditLesson(l)}
+                          className="text-xs font-semibold text-primary hover:text-secondary cursor-pointer"
+                        >
+                          Tahrirlash
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteLesson(l.id)}
+                          className="text-xs font-semibold text-error hover:underline cursor-pointer"
+                        >
+                          O&apos;chirish
+                        </button>
+                      </div>
+                    </div>
+                    <p className="font-display font-bold text-sm text-primary">
+                      {l.title}
+                    </p>
+                    {l.homework_prompt && (
+                      <p className="text-xs text-on-surface-variant">
+                        Vazifa: {l.homework_prompt}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* Fullscreen Receipt Preview Modal */}
+      {previewImg && (
+        <div
+          onClick={() => setPreviewImg(null)}
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 cursor-pointer"
+        >
+          <div className="max-w-2xl w-full bg-surface-lowest rounded-2xl p-4 space-y-3">
+            <div className="flex justify-between items-center">
+              <strong className="text-sm text-primary">
+                To&apos;lov cheki (Katta ko&apos;rinish)
+              </strong>
+              <button
+                type="button"
+                onClick={() => setPreviewImg(null)}
+                className="px-3 py-1 rounded-lg bg-surface-low text-xs font-semibold text-primary cursor-pointer"
+              >
+                Yopish ✕
+              </button>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={previewImg}
+              alt="Katta chek rasmi"
+              className="w-full max-h-[75vh] object-contain rounded-xl"
+            />
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
