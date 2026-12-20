@@ -96,7 +96,7 @@ export default function LessonRoomClient({ course }: { course: Course }) {
         const mapped: LessonItem[] = lessonRows.map((row) => ({
           id: `db-${row.id}`,
           moduleNumber: row.module_number || 1,
-          moduleTitle: "Yuksalish Edu video darsi",
+          moduleTitle: "Imron Yuksalish video darsi",
           moduleSummary:
             row.description ||
             `${course.name} fani bo'yicha o'qituvchi tomonidan yuklangan video dars.`,
@@ -194,7 +194,7 @@ export default function LessonRoomClient({ course }: { course: Course }) {
   function handleDownloadNotes() {
     if (!activeLesson) return;
     const content = [
-      `YUKSALISH EDU (yuksalishedu.uz)`,
+      `IMRON YUKSALISH (imronyuksalish.uz)`,
       `Fan: ${course.name}`,
       `Modul: ${activeLesson.moduleNumber}-modul — ${activeLesson.moduleTitle}`,
       `Dars: ${activeLesson.title}`,
@@ -475,7 +475,7 @@ export default function LessonRoomClient({ course }: { course: Course }) {
                       {course.name}
                     </p>
                     <p className="text-xs text-on-surface-variant mt-0.5">
-                      Yuksalish Edu o&apos;quv qo&apos;llanmasi
+                      Imron Yuksalish o&apos;quv qo&apos;llanmasi
                     </p>
                   </div>
                   <button

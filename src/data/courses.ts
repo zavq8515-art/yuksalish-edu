@@ -55,7 +55,7 @@ export interface Course {
 }
 
 /**
- * Yuksalish Edu (yuksalishedu.uz) — Hozirgi 6 ta asosiy fan.
+ * Imron Yuksalish (imronyuksalish.uz) — Hozirgi 6 ta asosiy fan.
  * Keyinchalik yangi fan qo'shish uchun shu ro'yxatga yangi obyekt qo'shish kifoya
  * (4-bosqichdan boshlab bu ma'lumotlar Supabase bazasiga ko'chiriladi).
  * Eslatma: Narxlar, o'quvchilar soni va sharhlar hozircha namuna (demo) ma'lumotlardir.
@@ -82,7 +82,7 @@ export const COURSES: Course[] = [
     studentsCount: "3 420+",
     updatedAt: "Dekabr, 2026",
     teacher: {
-      name: "Yuksalish Edu — Matematika ustozi",
+      name: "Imron Yuksalish — Matematika ustozi",
       role: "Oliy toifali matematika o'qituvchisi",
       bio: "Ko'p yillik pedagogik tajribaga ega. Yuzlab o'quvchilari OTM grantlari va Milliy sertifikat A/A+ darajalarini qo'lga kiritgan.",
       experience: "12+ yil",
@@ -178,7 +178,7 @@ export const COURSES: Course[] = [
     studentsCount: "2 650+",
     updatedAt: "Dekabr, 2026",
     teacher: {
-      name: "Yuksalish Edu — Fizika ustozi",
+      name: "Imron Yuksalish — Fizika ustozi",
       role: "Oliy toifali fizika o'qituvchisi",
       bio: "Fizika masalalarini grafik va mantiqiy usullar bilan tez yechish metodikasi muallifi.",
       experience: "10+ yil",
@@ -270,7 +270,7 @@ export const COURSES: Course[] = [
     studentsCount: "4 100+",
     updatedAt: "Dekabr, 2026",
     teacher: {
-      name: "Yuksalish Edu — Ona tili ustozi",
+      name: "Imron Yuksalish — Ona tili ustozi",
       role: "Oliy toifali ona tili va adabiyot o'qituvchisi",
       bio: "Milliy sertifikat va o'qituvchilar attestatsiyasi bo'yicha yuqori natijali tayyorlov kurslari muallifi.",
       experience: "11+ yil",
@@ -361,7 +361,7 @@ export const COURSES: Course[] = [
     studentsCount: "2 180+",
     updatedAt: "Dekabr, 2026",
     teacher: {
-      name: "Yuksalish Edu — Tarix ustozi",
+      name: "Imron Yuksalish — Tarix ustozi",
       role: "Oliy toifali tarix o'qituvchisi",
       bio: "Tarixiy sanalar va voqealarni mantiqiy zanjir orqali oson eslab qolish tizimi muallifi.",
       experience: "9+ yil",
@@ -452,7 +452,7 @@ export const COURSES: Course[] = [
     studentsCount: "1 950+",
     updatedAt: "Dekabr, 2026",
     teacher: {
-      name: "Yuksalish Edu — Rus tili ustozi",
+      name: "Imron Yuksalish — Rus tili ustozi",
       role: "Oliy toifali rus tili va adabiyoti o'qituvchisi",
       bio: "O'zbek auditoriyasi uchun rus tili kelishiklari va grammatikasini sodda tushuntirish bo'yicha mutaxassis.",
       experience: "10+ yil",
@@ -543,7 +543,7 @@ export const COURSES: Course[] = [
     studentsCount: "3 890+",
     updatedAt: "Dekabr, 2026",
     teacher: {
-      name: "Yuksalish Edu — Ingliz tili ustozi",
+      name: "Imron Yuksalish — Ingliz tili ustozi",
       role: "C1 / IELTS 8.0 sertifikatli ingliz tili ustozi",
       bio: "CEFR va IELTS imtihonlariga samarali tayyorlov metodikasi bilan 3 800 dan ortiq o'quvchiga dars bergan.",
       experience: "9+ yil",

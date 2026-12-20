@@ -24,9 +24,9 @@ interface MyPaymentRequest {
 
 const DEFAULT_SETTINGS: PaymentSettings = {
   card_number: "8600 0000 0000 0000",
-  card_holder: "YUKSALISH EDU",
+  card_holder: "IMRON YUKSALISH",
   bank_name: "Uzcard / Humo",
-  support_telegram: "@yuksalishedu_uz",
+  support_telegram: "@imronyuksalish_uz",
   instructions:
     "Karta raqamiga to'lov qiling, chek skrinshotini yuklang va yuboring. Administrator tekshirib kursingizni ochib beradi.",
 };
@@ -215,7 +215,7 @@ export default function PaymentClient() {
     <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col gap-8">
       <div className="space-y-2">
         <span className="inline-block px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold">
-          Yuksalish Edu • Karta orqali to&apos;lov va chek yuborish
+          Imron Yuksalish • Karta orqali to&apos;lov va chek yuborish
         </span>
         <h1 className="font-display text-3xl font-bold text-primary">
           Kursga yozilish va to&apos;lov

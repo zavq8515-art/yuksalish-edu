@@ -120,7 +120,7 @@ export default function CatalogClient() {
               Fanlar katalogi
             </h1>
             <p className="text-base text-on-surface-variant mt-1">
-              Yuksalish Edu platformasining 6 ta asosiy fani bo&apos;yicha video
+              Imron Yuksalish platformasining 6 ta asosiy fani bo&apos;yicha video
               darslar, interaktiv testlar va imtihonga tayyorgarlik kurslari.
             </p>
           </div>

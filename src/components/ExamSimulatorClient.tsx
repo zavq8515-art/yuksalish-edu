@@ -435,7 +435,7 @@ export default function ExamSimulatorClient() {
       {/* Intro */}
       <section className="flex flex-col gap-2">
         <span className="inline-flex self-start px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold">
-          Yuksalish Edu • Test va Imtihon tizimi
+          Imron Yuksalish • Test va Imtihon tizimi
         </span>
         <h1 className="font-display text-3xl sm:text-4xl font-bold text-primary">
           Imtihonlar markazi

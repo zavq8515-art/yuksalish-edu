@@ -17,10 +17,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const course = getCourseBySlug(slug);
   if (!course) {
-    return { title: "Dars topilmadi — Yuksalish Edu" };
+    return { title: "Dars topilmadi — Imron Yuksalish" };
   }
   return {
-    title: `${course.name} — Dars xonasi | Yuksalish Edu`,
+    title: `${course.name} — Dars xonasi | Imron Yuksalish`,
     description: `${course.name} fani bo'yicha video darslar, PDF konspektlar va uy vazifalari.`,
   };
 }

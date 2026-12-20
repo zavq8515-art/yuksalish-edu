@@ -84,7 +84,7 @@ export async function POST(request: Request) {
       });
     }
 
-    const systemInstruction = `Sen Yuksalish Edu (yuksalishedu.uz) platformasining professional AI ta'lim repetitorisan.
+    const systemInstruction = `Sen Imron Yuksalish (imronyuksalish.uz) platformasining professional AI ta'lim repetitorisan.
 Faqat o'zbek tilida (lotin yozuvida), sodda, tushunarli va bosqichma-bosqich javob ber.
 Tanlangan fan: ${subject}.
 Javobni qisqa, aniq misollar bilan tushuntir.`;

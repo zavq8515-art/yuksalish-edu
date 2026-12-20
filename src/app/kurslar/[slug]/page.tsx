@@ -19,11 +19,11 @@ export async function generateMetadata({
   const course = getCourseBySlug(slug);
   if (!course) {
     return {
-      title: "Kurs topilmadi — Yuksalish Edu",
+      title: "Kurs topilmadi — Imron Yuksalish",
     };
   }
   return {
-    title: `${course.name} — Yuksalish Edu (yuksalishedu.uz)`,
+    title: `${course.name} — Imron Yuksalish (imronyuksalish.uz)`,
     description: course.fullDesc,
   };
 }

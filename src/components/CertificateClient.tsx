@@ -11,10 +11,10 @@ export default function CertificateClient() {
   const ball = searchParams.get("ball") || "100";
   const daraja = searchParams.get("daraja") || "A+";
 
-  const [studentName, setStudentName] = useState("Yuksalish Edu Tinglovchisi");
+  const [studentName, setStudentName] = useState("Imron Yuksalish Tinglovchisi");
   const [certDate] = useState(() => new Date().toLocaleDateString("uz-UZ"));
   const [certId] = useState(
-    () => `YE-2026-${Math.floor(100000 + Math.random() * 900000)}`
+    () => `IY-2026-${Math.floor(100000 + Math.random() * 900000)}`
   );
 
   useEffect(() => {
@@ -57,7 +57,7 @@ export default function CertificateClient() {
           {/* Header Seal */}
           <div className="flex flex-col items-center gap-2">
             <span className="px-3.5 py-1 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold tracking-wide uppercase">
-              Yuksalish Edu • yuksalishedu.uz
+              Imron Yuksalish • imronyuksalish.uz
             </span>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-primary tracking-tight mt-2">
               ELEKTRON SERTIFIKAT
@@ -81,7 +81,7 @@ export default function CertificateClient() {
 
           {/* Achievement */}
           <p className="text-sm sm:text-base text-on-surface-variant max-w-xl leading-relaxed">
-            <strong>Yuksalish Edu</strong> onlayn ta&apos;lim
+            <strong>Imron Yuksalish</strong> onlayn ta&apos;lim
             platformasida <strong>{fan}</strong> fanidan vaqtli imtihon
             simulyatorini muvaffaqiyatli topshirib, yuqori bilim darajasini
             namoyish etgani uchun berildi.
@@ -117,9 +117,9 @@ export default function CertificateClient() {
             </div>
             <div className="text-center sm:text-right">
               <p className="font-semibold text-primary">
-                Yuksalish Edu Ma&apos;muriyati
+                Imron Yuksalish Ma&apos;muriyati
               </p>
-              <p>yuksalishedu.uz — Raqamli ta&apos;lim ekotizimi</p>
+              <p>imronyuksalish.uz — Raqamli ta&apos;lim ekotizimi</p>
             </div>
           </div>
         </div>

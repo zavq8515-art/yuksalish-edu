@@ -57,9 +57,9 @@ export default function AdminDashboardClient() {
     return initial;
   });
   const [cardNumber, setCardNumber] = useState("8600 0000 0000 0000");
-  const [cardHolder, setCardHolder] = useState("YUKSALISH EDU");
+  const [cardHolder, setCardHolder] = useState("IMRON YUKSALISH");
   const [bankName, setBankName] = useState("Uzcard / Humo");
-  const [supportTelegram, setSupportTelegram] = useState("@yuksalishedu_uz");
+  const [supportTelegram, setSupportTelegram] = useState("@imronyuksalish_uz");
   const [instructions, setInstructions] = useState(
     "Karta raqamiga to'lov qiling, chek skrinshotini yuklang va yuboring. Administrator tekshirib kursingizni ochib beradi."
   );
@@ -420,10 +420,10 @@ export default function AdminDashboardClient() {
       <section className="bg-primary text-on-primary rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <span className="inline-block px-3 py-1 rounded-full bg-success text-white text-xs font-semibold">
-            ADMIN BOSHQARUV MARKAZI • yuksalishedu.uz
+            ADMIN BOSHQARUV MARKAZI • imronyuksalish.uz
           </span>
           <h1 className="font-display text-2xl sm:text-3xl font-bold mt-2">
-            Yuksalish Edu — To&apos;liq nazorat paneli
+            Imron Yuksalish — To&apos;liq nazorat paneli
           </h1>
           <p className="text-sm text-on-primary-container mt-1">
             Administrator: {userEmail} • Kod yozmasdan hamma narsani shu yerdan

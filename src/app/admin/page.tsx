@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import AdminDashboardClient from "@/components/AdminDashboardClient";
 
 export const metadata: Metadata = {
-  title: "Administrator paneli — Yuksalish Edu (yuksalishedu.uz)",
+  title: "Administrator paneli — Imron Yuksalish (imronyuksalish.uz)",
   description:
-    "Faqat administratorlar uchun Yuksalish Edu boshqaruv markazi.",
+    "Faqat administratorlar uchun Imron Yuksalish boshqaruv markazi.",
 };
 
 export default function AdminPage() {

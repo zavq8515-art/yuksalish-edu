@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import CatalogClient from "@/components/CatalogClient";
 
 export const metadata: Metadata = {
-  title: "Fanlar katalogi — Yuksalish Edu (yuksalishedu.uz)",
+  title: "Fanlar katalogi — Imron Yuksalish (imronyuksalish.uz)",
   description:
     "Matematika, Fizika, Ona tili va adabiyot, Tarix, Rus tili va Ingliz tili kurslari katalogi — qidiruv va filtrlash.",
 };

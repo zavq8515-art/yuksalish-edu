@@ -109,10 +109,16 @@ export default function Navbar() {
           />
           <div className="flex flex-col">
             <span className="font-display font-bold text-lg sm:text-xl text-on-primary tracking-tight leading-none">
-              Yuksalish <span className="text-cyan-accent">Edu</span>
+              <span
+                className="text-cyan-accent"
+                style={{ textShadow: "0 0 12px rgba(6, 182, 212, 0.7)" }}
+              >
+                Imron
+              </span>{" "}
+              Yuksalish
             </span>
             <span className="text-xs font-medium text-on-primary-container leading-none mt-1.5">
-              yuksalishedu.uz
+              imronyuksalish.uz
             </span>
           </div>
         </Link>

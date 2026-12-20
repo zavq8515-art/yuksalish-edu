@@ -28,9 +28,9 @@ const redHatMono = Red_Hat_Mono({
 
 export const metadata: Metadata = {
   title:
-    "Yuksalish Edu (yuksalishedu.uz) — Bilimni egalla. Imtihondan o't. Kelajagingni qur.",
+    "Imron Yuksalish (imronyuksalish.uz) — Bilimni egalla. Imtihondan o't. Kelajagingni qur.",
   description:
-    "Abituriyentlar, talabalar, o'qituvchilar, milliy sertifikat nomzodlari va maktab o'quvchilari uchun zamonaviy raqamli ta'lim platformasi — yuksalishedu.uz",
+    "Abituriyentlar, talabalar, o'qituvchilar, milliy sertifikat nomzodlari va maktab o'quvchilari uchun zamonaviy raqamli ta'lim platformasi — imronyuksalish.uz",
 };
 
 export default function RootLayout({

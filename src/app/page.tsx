@@ -171,7 +171,7 @@ const ecosystemHighlights = [
   {
     title: "Mamlakatning eng kuchli ustozlari",
     description:
-      "Yuksalish Edu platformasining tajribali, oliy toifali o'qituvchilari tomonidan tayyorlangan tizimli video darslar va PDF qo'llanmalar.",
+      "Imron Yuksalish platformasining tajribali, oliy toifali o'qituvchilari tomonidan tayyorlangan tizimli video darslar va PDF qo'llanmalar.",
     iconColor: "text-primary",
     icon: (
       <svg
@@ -215,7 +215,7 @@ export default function Home() {
             <div className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-tertiary-container text-tertiary">
               <span className="w-2 h-2 rounded-full bg-cyan-accent" />
               <span className="text-xs font-semibold">
-                Yuksalish Edu • Raqamli ta&apos;lim ekotizimi
+                Imron Yuksalish • Raqamli ta&apos;lim ekotizimi
               </span>
             </div>
 
@@ -227,7 +227,7 @@ export default function Home() {
               Abituriyentlar, talabalar, o&apos;qituvchilar va maktab
               o&apos;quvchilari uchun barcha fanlardan sifatli video darslar,
               interaktiv testlar va professional imtihonga tayyorgarlik —
-              barchasi <strong>yuksalishedu.uz</strong> platformasida.
+              barchasi <strong>imronyuksalish.uz</strong> platformasida.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-1">
@@ -312,7 +312,7 @@ export default function Home() {
                 <div className="relative w-full h-56 sm:h-64">
                   <Image
                     src="/images/hero_student_laptop.jpg"
-                    alt="Noutbukda dars tayyorlayotgan Yuksalish Edu o'quvchisi"
+                    alt="Noutbukda dars tayyorlayotgan Imron Yuksalish o'quvchisi"
                     fill
                     className="object-cover"
                     priority
@@ -494,7 +494,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16">
           <div className="mb-8">
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-primary">
-              Nega aynan Yuksalish Edu?
+              Nega aynan Imron Yuksalish?
             </h2>
             <p className="text-base text-on-surface-variant mt-2">
               Zamonaviy texnologiya va kuchli pedagogik tajriba uyg&apos;unligi.
@@ -528,7 +528,7 @@ export default function Home() {
           <div className="bg-primary text-on-primary rounded-2xl p-8 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
               <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-primary-container text-cyan-accent">
-                yuksalishedu.uz
+                imronyuksalish.uz
               </span>
               <h2 className="font-display text-2xl sm:text-3xl font-bold">
                 Bugunoq bilimingizni sinab ko&apos;ring

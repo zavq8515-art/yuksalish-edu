@@ -155,7 +155,7 @@ export default function DashboardClient() {
         <div className="flex flex-col gap-5">
           <div className="flex items-center gap-3 pb-4 border-b border-primary-container">
             <div className="w-11 h-11 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-display font-bold text-base shrink-0">
-              {initials || "YE"}
+              {initials || "IY"}
             </div>
             <div className="min-w-0">
               <p className="font-display font-bold text-sm text-on-primary truncate">
@@ -241,7 +241,7 @@ export default function DashboardClient() {
         <div className="pt-4 border-t border-primary-container text-xs text-on-primary-container">
           <p className="truncate">{profile.email}</p>
           <p className="mt-1 text-on-primary-container/70">
-            yuksalishedu.uz • 5-bosqich
+            imronyuksalish.uz • 5-bosqich
           </p>
         </div>
       </aside>

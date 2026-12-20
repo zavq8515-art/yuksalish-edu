@@ -146,7 +146,7 @@ export default function RoyxatdanOtishPage() {
       <div className="w-full max-w-md bg-surface-lowest border border-outline-variant rounded-2xl p-7 sm:p-8 flex flex-col gap-6">
         <div className="space-y-1.5">
           <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-tertiary-container text-tertiary">
-            yuksalishedu.uz •{" "}
+            imronyuksalish.uz •{" "}
             {step === "register" ? "Yangi hisob" : "Emailni tasdiqlash"}
           </span>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-primary">
@@ -156,7 +156,7 @@ export default function RoyxatdanOtishPage() {
           </h1>
           <p className="text-sm text-on-surface-variant">
             {step === "register"
-              ? "Bepul hisob oching va Yuksalish Edu platformasida ta'limni boshlang."
+              ? "Bepul hisob oching va Imron Yuksalish platformasida ta'limni boshlang."
               : "Elektron pochtangizga yuborilgan raqamli kodni kiriting."}
           </p>
         </div>

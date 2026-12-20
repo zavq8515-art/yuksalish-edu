@@ -37,7 +37,7 @@ export default function AiTutorClient() {
     {
       id: "welcome",
       sender: "ai",
-      text: "Assalomu alaykum! Men Yuksalish Edu platformasining AI Repetitoriman. Yuqoridan fan tanlang va tushunmagan mavzuingiz bo'yicha savol bering — sodda o'zbek tilida tushuntirib beraman.",
+      text: "Assalomu alaykum! Men Imron Yuksalish platformasining AI Repetitoriman. Yuqoridan fan tanlang va tushunmagan mavzuingiz bo'yicha savol bering — sodda o'zbek tilida tushuntirib beraman.",
     },
   ]);
 
@@ -117,7 +117,7 @@ export default function AiTutorClient() {
       <section className="bg-primary text-on-primary rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <span className="inline-block px-3 py-1 rounded-full bg-primary-container text-cyan-accent text-xs font-semibold">
-            Server tomonidan himoyalangan AI • yuksalishedu.uz
+            Server tomonidan himoyalangan AI • imronyuksalish.uz
           </span>
           <h1 className="font-display text-2xl sm:text-3xl font-bold">
             AI Ta&apos;lim yordamchisi (AI Repetitor)

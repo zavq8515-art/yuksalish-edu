@@ -56,7 +56,7 @@ export default function KirishPage() {
       <div className="w-full max-w-md bg-surface-lowest border border-outline-variant rounded-2xl p-7 sm:p-8 flex flex-col gap-6">
         <div className="space-y-1.5">
           <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container">
-            Yuksalish Edu
+            Imron Yuksalish
           </span>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-primary">
             Hisobga kirish

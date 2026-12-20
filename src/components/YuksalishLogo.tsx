@@ -16,7 +16,7 @@ export default function YuksalishLogo({
     >
       <Image
         src="/images/yuksalish-logo.jpg"
-        alt="Yuksalish Edu logotipi"
+        alt="Imron Yuksalish logotipi"
         fill
         sizes={`${size}px`}
         className="object-cover"
