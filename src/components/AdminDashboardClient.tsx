@@ -767,19 +767,19 @@ export default function AdminDashboardClient() {
                 </div>
                 <div className="flex flex-col gap-1">
                   <label className="text-xs font-semibold text-primary">
-                    Modul
+                    Modul raqami (istalgan son)
                   </label>
-                  <select
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    required
                     value={lessonModule}
-                    onChange={(e) => setLessonModule(Number(e.target.value))}
-                    className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
-                  >
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <option key={n} value={n}>
-                        {n}-modul
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(e) =>
+                      setLessonModule(Math.max(1, Number(e.target.value) || 1))
+                    }
+                    className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm font-mono"
+                  />
                 </div>
               </div>
 

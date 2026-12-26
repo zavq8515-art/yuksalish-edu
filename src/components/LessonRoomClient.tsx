@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { Course } from "@/data/courses";
 import { createClient } from "@/lib/supabase/client";
 import { getEmbedVideoUrl } from "@/lib/video";
@@ -9,43 +9,17 @@ import { getEmbedVideoUrl } from "@/lib/video";
 interface LessonItem {
   id: string;
   moduleNumber: number;
-  moduleTitle: string;
-  moduleSummary: string;
   title: string;
-  duration: string;
-  videoUrl?: string | null;
-  pdfUrl?: string | null;
-  homeworkPrompt?: string | null;
-  isFromDb?: boolean;
+  description: string | null;
+  videoUrl: string | null;
+  pdfUrl: string | null;
+  homeworkPrompt: string | null;
 }
 
 export default function LessonRoomClient({ course }: { course: Course }) {
-  const staticLessons: LessonItem[] = useMemo(() => {
-    const items: LessonItem[] = [];
-    for (const mod of course.modules) {
-      mod.sampleLessons.forEach((lesson, index) => {
-        items.push({
-          id: `${course.slug}-m${mod.number}-l${index + 1}`,
-          moduleNumber: mod.number,
-          moduleTitle: mod.title,
-          moduleSummary: mod.summary,
-          title: lesson.title,
-          duration: lesson.duration,
-        });
-      });
-    }
-    return items;
-  }, [course]);
-
-  const [dbLessons, setDbLessons] = useState<LessonItem[]>([]);
-  const allLessons = useMemo(
-    () => [...dbLessons, ...staticLessons],
-    [dbLessons, staticLessons]
-  );
-
-  const [activeLessonId, setActiveLessonId] = useState(
-    staticLessons[0]?.id ?? ""
-  );
+  const [lessons, setLessons] = useState<LessonItem[]>([]);
+  const [loadingLessons, setLoadingLessons] = useState(true);
+  const [activeLessonId, setActiveLessonId] = useState<string>("");
   const [activeTab, setActiveTab] = useState<"tavsif" | "pdf" | "vazifa">(
     "tavsif"
   );
@@ -57,59 +31,45 @@ export default function LessonRoomClient({ course }: { course: Course }) {
   const [savingHw, setSavingHw] = useState(false);
 
   const activeLesson =
-    allLessons.find((l) => l.id === activeLessonId) ?? allLessons[0];
+    lessons.find((l) => l.id === activeLessonId) ?? lessons[0] ?? null;
   const embedVideoUrl = getEmbedVideoUrl(activeLesson?.videoUrl);
 
   useEffect(() => {
-    // 1. Load local fallback first
-    try {
-      const savedCompleted = localStorage.getItem(
-        "ostonovalar_completed_lessons"
-      );
-      if (savedCompleted) {
-        const parsed = JSON.parse(savedCompleted) as Record<string, string[]>;
-        setCompletedIds(parsed[course.slug] || []);
-      }
-
-      const savedHw = localStorage.getItem("ostonovalar_homeworks");
-      if (savedHw) {
-        setSubmittedHomeworks(JSON.parse(savedHw));
-      }
-    } catch {
-      // ignore
+    const supabase = createClient();
+    if (!supabase) {
+      setLoadingLessons(false);
+      return;
     }
 
-    // 2. Load live Supabase data (lessons, progress, homework)
-    const supabase = createClient();
-    if (!supabase) return;
-
     async function loadFromSupabase() {
+      // 100% faqat Admin / O'qituvchi yuklagan haqiqiy darslarni modul tartibida olish
       const { data: lessonRows } = await supabase!
         .from("lessons")
         .select(
-          "id, module_number, title, video_url, pdf_url, description, homework_prompt"
+          "id, module_number, title, video_url, pdf_url, description, homework_prompt, created_at"
         )
         .eq("course_slug", course.slug)
-        .order("created_at", { ascending: false });
+        .order("module_number", { ascending: true })
+        .order("created_at", { ascending: true });
 
       if (lessonRows && lessonRows.length > 0) {
         const mapped: LessonItem[] = lessonRows.map((row) => ({
           id: `db-${row.id}`,
           moduleNumber: row.module_number || 1,
-          moduleTitle: "Imron Yuksalish video darsi",
-          moduleSummary:
-            row.description ||
-            `${course.name} fani bo'yicha o'qituvchi tomonidan yuklangan video dars.`,
           title: row.title,
-          duration: "Video",
+          description: row.description,
           videoUrl: row.video_url,
           pdfUrl: row.pdf_url,
           homeworkPrompt: row.homework_prompt,
-          isFromDb: true,
         }));
-        setDbLessons(mapped);
+        setLessons(mapped);
         setActiveLessonId(mapped[0].id);
+      } else {
+        setLessons([]);
+        setActiveLessonId("");
       }
+
+      setLoadingLessons(false);
 
       const { data: authData } = await supabase!.auth.getUser();
       if (!authData.user) return;
@@ -138,12 +98,12 @@ export default function LessonRoomClient({ course }: { course: Course }) {
             hwMap[r.lesson_key] = r.answer_text;
           }
         }
-        setSubmittedHomeworks((prev) => ({ ...prev, ...hwMap }));
+        setSubmittedHomeworks(hwMap);
       }
     }
 
     loadFromSupabase();
-  }, [course.slug, course.name]);
+  }, [course.slug]);
 
   async function toggleCompleted(lessonId: string) {
     const alreadyDone = completedIds.includes(lessonId);
@@ -153,20 +113,6 @@ export default function LessonRoomClient({ course }: { course: Course }) {
 
     setCompletedIds(next);
 
-    // Local sync
-    try {
-      const saved = localStorage.getItem("ostonovalar_completed_lessons");
-      const parsed: Record<string, string[]> = saved ? JSON.parse(saved) : {};
-      parsed[course.slug] = next;
-      localStorage.setItem(
-        "ostonovalar_completed_lessons",
-        JSON.stringify(parsed)
-      );
-    } catch {
-      // ignore
-    }
-
-    // Supabase sync
     const supabase = createClient();
     if (!supabase) return;
     const { data: authData } = await supabase.auth.getUser();
@@ -191,30 +137,6 @@ export default function LessonRoomClient({ course }: { course: Course }) {
     }
   }
 
-  function handleDownloadNotes() {
-    if (!activeLesson) return;
-    const content = [
-      `IMRON YUKSALISH (imron-yuksalish.uz)`,
-      `Fan: ${course.name}`,
-      `Modul: ${activeLesson.moduleNumber}-modul — ${activeLesson.moduleTitle}`,
-      `Dars: ${activeLesson.title}`,
-      ``,
-      `--- DARS QISQACHA KONSPEKTI ---`,
-      activeLesson.moduleSummary,
-      ``,
-      `Asosiy o'rganiladigan natijalar:`,
-      ...course.outcomes.map((o, i) => `${i + 1}. ${o}`),
-    ].join("\n");
-
-    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${course.slug}-${activeLesson.moduleNumber}-modul-konspekt.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
   async function handleHomeworkSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!activeLesson || homeworkText.trim().length < 5) return;
@@ -227,12 +149,6 @@ export default function LessonRoomClient({ course }: { course: Course }) {
     setSubmittedHomeworks(updated);
     setHomeworkText("");
     setSavingHw(true);
-
-    try {
-      localStorage.setItem("ostonovalar_homeworks", JSON.stringify(updated));
-    } catch {
-      // ignore
-    }
 
     const supabase = createClient();
     if (supabase) {
@@ -258,8 +174,8 @@ export default function LessonRoomClient({ course }: { course: Course }) {
   }
 
   const progressPercent =
-    allLessons.length > 0
-      ? Math.round((completedIds.length / allLessons.length) * 100)
+    lessons.length > 0
+      ? Math.round((completedIds.length / lessons.length) * 100)
       : 0;
 
   const isCompleted = activeLesson
@@ -312,285 +228,258 @@ export default function LessonRoomClient({ course }: { course: Course }) {
         </div>
       </div>
 
-      {/* MAIN GRID: Video Player + Sidebar Lesson List */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT: Video Player + Tabs */}
-        <div className="lg:col-span-8 flex flex-col gap-5">
-          {/* Video Player Area */}
-          <div className="bg-primary text-on-primary rounded-2xl overflow-hidden border border-primary-container">
-            {embedVideoUrl ? (
-              <div className="aspect-video w-full bg-black">
-                <iframe
-                  src={embedVideoUrl}
-                  title={activeLesson?.title || "Video dars"}
-                  className="w-full h-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
-            ) : (
-              <div className="aspect-video w-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-primary via-primary-container to-primary">
-                <div className="w-16 h-16 rounded-full bg-secondary/90 flex items-center justify-center mb-4 shadow-lg">
-                  <svg
-                    className="w-8 h-8 text-on-secondary ml-1"
-                    fill="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
+      {/* LOADING STATE */}
+      {loadingLessons ? (
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-12 text-center text-sm text-on-surface-variant">
+          Darslar yuklanmoqda...
+        </div>
+      ) : lessons.length === 0 ? (
+        /* CLEAN EMPTY STATE — 100% READY FOR OWNER'S REAL LESSONS */
+        <section className="bg-surface-lowest border border-outline-variant rounded-2xl p-10 text-center flex flex-col items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-secondary-container text-on-secondary-container flex items-center justify-center font-display text-2xl font-bold">
+            ▶
+          </div>
+          <div className="space-y-1.5 max-w-md">
+            <h2 className="font-display text-xl font-bold text-primary">
+              {course.name} faniga hali darslar yuklanmagan
+            </h2>
+            <p className="text-sm text-on-surface-variant">
+              Tez orada o&apos;qituvchilarimizning video darslari, PDF
+              materiallari va uy vazifalari shu yerda paydo bo&apos;ladi.
+            </p>
+          </div>
+          <Link
+            href="/fanlar"
+            className="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-sm font-semibold transition-colors"
+          >
+            Boshqa fanlarni ko&apos;rish
+          </Link>
+        </section>
+      ) : (
+        /* MAIN GRID: Video Player + Sidebar Lesson List */
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* LEFT: Video Player + Tabs */}
+          <div className="lg:col-span-8 flex flex-col gap-5">
+            {/* Video Player Area */}
+            <div className="bg-primary text-on-primary rounded-2xl overflow-hidden border border-primary-container">
+              {embedVideoUrl ? (
+                <div className="aspect-video w-full bg-black">
+                  <iframe
+                    src={embedVideoUrl}
+                    title={activeLesson?.title || "Video dars"}
+                    className="w-full h-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
                 </div>
-                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-primary-container text-cyan-accent mb-2">
-                  {activeLesson?.moduleNumber}-modul • Video dars pleyeri
-                </span>
-                <h2 className="font-display text-lg sm:text-2xl font-bold max-w-xl">
-                  {activeLesson?.title}
-                </h2>
-                <p className="text-xs sm:text-sm text-on-primary-container mt-2 max-w-md">
-                  O&apos;qituvchi paneli (<code>/oqituvchi</code>) orqali
-                  YouTube yoki Vimeo havolasini qo&apos;shsangiz, haqiqiy video
-                  aynan shu ekranda ijro etiladi!
-                </p>
-              </div>
-            )}
-
-            <div className="px-5 py-4 bg-primary-container/60 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs sm:text-sm text-on-primary-container">
-                {activeLesson?.isFromDb ? (
-                  <span className="text-cyan-accent font-semibold">
-                    ✓ Supabase bazasidan yuklangan dars
+              ) : (
+                <div className="aspect-video w-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-primary via-primary-container to-primary">
+                  <span className="text-xs font-semibold px-3 py-1 rounded-full bg-primary-container text-cyan-accent mb-2">
+                    {activeLesson?.moduleNumber}-modul
                   </span>
-                ) : (
-                  <>
-                    Davomiyligi:{" "}
-                    <strong className="font-mono text-on-primary">
-                      {activeLesson?.duration}
-                    </strong>
-                  </>
+                  <h2 className="font-display text-lg sm:text-2xl font-bold max-w-xl">
+                    {activeLesson?.title}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-on-primary-container mt-2 max-w-md">
+                    Ushbu darsga hali video havolasi biriktirilmagan.
+                  </p>
+                </div>
+              )}
+
+              <div className="px-5 py-4 bg-primary-container/60 flex flex-wrap items-center justify-between gap-3">
+                <div className="text-xs sm:text-sm text-on-primary-container font-semibold">
+                  {activeLesson?.moduleNumber}-modul • {activeLesson?.title}
+                </div>
+                {activeLesson && (
+                  <button
+                    type="button"
+                    onClick={() => toggleCompleted(activeLesson.id)}
+                    className={
+                      isCompleted
+                        ? "px-4 py-2 rounded-lg bg-success text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors"
+                        : "px-4 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue text-xs sm:text-sm font-semibold cursor-pointer transition-colors"
+                    }
+                  >
+                    {isCompleted
+                      ? "✓ Dars tugatildi"
+                      : "Darsni tugatdim deb belgilash"}
+                  </button>
                 )}
               </div>
-              {activeLesson && (
+            </div>
+
+            {/* TABS: Tavsif / PDF / Uy vazifasi */}
+            <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-5">
+              <div className="flex flex-wrap gap-2 border-b border-outline-variant pb-3">
                 <button
                   type="button"
-                  onClick={() => toggleCompleted(activeLesson.id)}
+                  onClick={() => setActiveTab("tavsif")}
                   className={
-                    isCompleted
-                      ? "px-4 py-2 rounded-lg bg-success text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors"
-                      : "px-4 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue text-xs sm:text-sm font-semibold cursor-pointer transition-colors"
+                    activeTab === "tavsif"
+                      ? "px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold cursor-pointer"
+                      : "px-4 py-2 rounded-lg bg-surface-low text-on-surface-variant hover:text-primary text-sm font-semibold cursor-pointer"
                   }
                 >
-                  {isCompleted
-                    ? "✓ Dars tugatildi"
-                    : "Darsni tugatdim deb belgilash"}
+                  Dars tavsifi
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("pdf")}
+                  className={
+                    activeTab === "pdf"
+                      ? "px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold cursor-pointer"
+                      : "px-4 py-2 rounded-lg bg-surface-low text-on-surface-variant hover:text-primary text-sm font-semibold cursor-pointer"
+                  }
+                >
+                  PDF va materiallar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("vazifa")}
+                  className={
+                    activeTab === "vazifa"
+                      ? "px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold cursor-pointer"
+                      : "px-4 py-2 rounded-lg bg-surface-low text-on-surface-variant hover:text-primary text-sm font-semibold cursor-pointer"
+                  }
+                >
+                  Uy vazifasi
+                </button>
+              </div>
+
+              {activeTab === "tavsif" && activeLesson && (
+                <div className="space-y-3">
+                  <h3 className="font-display text-lg font-bold text-primary">
+                    {activeLesson.moduleNumber}-modul: {activeLesson.title}
+                  </h3>
+                  <p className="text-sm text-on-surface-variant leading-relaxed whitespace-pre-line">
+                    {activeLesson.description ||
+                      "Ushbu dars bo'yicha qo'shimcha tavsif kiritilmagan."}
+                  </p>
+                </div>
+              )}
+
+              {activeTab === "pdf" && activeLesson && (
+                <div className="space-y-4">
+                  {activeLesson.pdfUrl ? (
+                    <div className="p-4 rounded-xl bg-secondary-container border border-secondary/30 flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <p className="font-display font-bold text-sm text-on-secondary-container">
+                          Dars uchun PDF / o&apos;quv material
+                        </p>
+                        <p className="text-xs text-on-secondary-container/80 mt-0.5">
+                          {activeLesson.title}
+                        </p>
+                      </div>
+                      <a
+                        href={activeLesson.pdfUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-4 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-xs sm:text-sm font-semibold transition-colors"
+                      >
+                        Materialni ochish ↗
+                      </a>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-on-surface-variant">
+                      Ushbu darsga PDF material biriktirilmagan.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {activeTab === "vazifa" && activeLesson && (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-xl bg-surface-low border border-outline-variant space-y-1">
+                    <p className="text-xs font-semibold text-secondary">
+                      Topshiriq ({activeLesson.moduleNumber}-modul)
+                    </p>
+                    <p className="text-sm font-semibold text-primary whitespace-pre-line">
+                      {activeLesson.homeworkPrompt ||
+                        `"${activeLesson.title}" mavzusi bo'yicha o'z xulosa va javoblaringizni yozib topshiring.`}
+                    </p>
+                  </div>
+
+                  {existingSubmission && (
+                    <div className="p-4 rounded-xl bg-success-container border border-success/30 text-sm text-success space-y-1">
+                      <p className="font-semibold">
+                        ✓ Uy vazifangiz topshirildi:
+                      </p>
+                      <p className="text-on-surface whitespace-pre-line">
+                        {existingSubmission}
+                      </p>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleHomeworkSubmit} className="space-y-3">
+                    <textarea
+                      rows={4}
+                      required
+                      minLength={5}
+                      value={homeworkText}
+                      onChange={(e) => setHomeworkText(e.target.value)}
+                      placeholder="Javobingizni shu yerga yozing..."
+                      className="w-full px-4 py-3 rounded-lg border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20"
+                    />
+                    <button
+                      type="submit"
+                      disabled={savingHw}
+                      className="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold transition-colors cursor-pointer"
+                    >
+                      {savingHw ? "Saqlanmoqda..." : "Uy vazifasini topshirish"}
+                    </button>
+                  </form>
+                </div>
               )}
             </div>
           </div>
 
-          {/* TABS: Tavsif / PDF / Uy vazifasi */}
-          <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-5">
-            <div className="flex flex-wrap gap-2 border-b border-outline-variant pb-3">
-              <button
-                type="button"
-                onClick={() => setActiveTab("tavsif")}
-                className={
-                  activeTab === "tavsif"
-                    ? "px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold cursor-pointer"
-                    : "px-4 py-2 rounded-lg bg-surface-low text-on-surface-variant hover:text-primary text-sm font-semibold cursor-pointer"
-                }
-              >
-                Dars tavsifi
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("pdf")}
-                className={
-                  activeTab === "pdf"
-                    ? "px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold cursor-pointer"
-                    : "px-4 py-2 rounded-lg bg-surface-low text-on-surface-variant hover:text-primary text-sm font-semibold cursor-pointer"
-                }
-              >
-                PDF va konspektlar
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("vazifa")}
-                className={
-                  activeTab === "vazifa"
-                    ? "px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold cursor-pointer"
-                    : "px-4 py-2 rounded-lg bg-surface-low text-on-surface-variant hover:text-primary text-sm font-semibold cursor-pointer"
-                }
-              >
-                Uy vazifasi
-              </button>
+          {/* RIGHT SIDEBAR: Lesson Playlist */}
+          <aside className="lg:col-span-4 bg-surface-lowest border border-outline-variant rounded-2xl p-5 flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-base font-bold text-primary">
+                Darslar ro&apos;yxati
+              </h2>
+              <span className="font-mono text-xs text-on-surface-variant tabular-nums">
+                {completedIds.length}/{lessons.length}
+              </span>
             </div>
 
-            {activeTab === "tavsif" && activeLesson && (
-              <div className="space-y-3">
-                <h3 className="font-display text-lg font-bold text-primary">
-                  {activeLesson.moduleNumber}-modul: {activeLesson.moduleTitle}
-                </h3>
-                <p className="text-sm text-on-surface-variant leading-relaxed">
-                  {activeLesson.moduleSummary}
-                </p>
-                <div className="pt-2">
-                  <p className="text-xs font-semibold text-primary mb-2">
-                    Ushbu kurs yakunida o&apos;rganasiz:
-                  </p>
-                  <ul className="space-y-1.5 text-sm text-on-surface-variant">
-                    {course.outcomes.map((item) => (
-                      <li key={item}>• {item}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            )}
+            <div className="flex flex-col gap-2">
+              {lessons.map((lesson) => {
+                const isCurrent = lesson.id === activeLesson?.id;
+                const isDone = completedIds.includes(lesson.id);
 
-            {activeTab === "pdf" && activeLesson && (
-              <div className="space-y-4">
-                {activeLesson.pdfUrl && (
-                  <div className="p-4 rounded-xl bg-secondary-container border border-secondary/30 flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                      <p className="font-display font-bold text-sm text-on-secondary-container">
-                        O&apos;qituvchi yuklagan PDF material
-                      </p>
-                      <p className="text-xs text-on-secondary-container/80 mt-0.5">
-                        {activeLesson.title}
-                      </p>
-                    </div>
-                    <a
-                      href={activeLesson.pdfUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-4 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-xs sm:text-sm font-semibold transition-colors"
-                    >
-                      PDF ni ochish ↗
-                    </a>
-                  </div>
-                )}
-
-                <div className="p-4 rounded-xl bg-surface-low border border-outline-variant flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <p className="font-display font-bold text-sm text-primary">
-                      {activeLesson.moduleNumber}-modul konspekti —{" "}
-                      {course.name}
-                    </p>
-                    <p className="text-xs text-on-surface-variant mt-0.5">
-                      Imron Yuksalish o&apos;quv qo&apos;llanmasi
-                    </p>
-                  </div>
+                return (
                   <button
+                    key={lesson.id}
                     type="button"
-                    onClick={handleDownloadNotes}
-                    className="px-4 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                    onClick={() => setActiveLessonId(lesson.id)}
+                    className={
+                      isCurrent
+                        ? "w-full text-left p-3.5 rounded-xl bg-secondary-container border border-secondary text-on-secondary-container flex items-start justify-between gap-3 cursor-pointer"
+                        : "w-full text-left p-3.5 rounded-xl bg-surface-low border border-transparent hover:border-outline-variant text-on-surface flex items-start justify-between gap-3 cursor-pointer transition-colors"
+                    }
                   >
-                    Konspektni yuklab olish
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {activeTab === "vazifa" && activeLesson && (
-              <div className="space-y-4">
-                <div className="p-4 rounded-xl bg-surface-low border border-outline-variant space-y-1">
-                  <p className="text-xs font-semibold text-secondary">
-                    Topshiriq ({activeLesson.moduleNumber}-modul)
-                  </p>
-                  <p className="text-sm font-semibold text-primary">
-                    {activeLesson.homeworkPrompt ||
-                      `"${activeLesson.title}" mavzusi bo'yicha eng muhim xulosa va yechimlaringizni yozib topshiring.`}
-                  </p>
-                </div>
-
-                {existingSubmission && (
-                  <div className="p-4 rounded-xl bg-success-container border border-success/30 text-sm text-success space-y-1">
-                    <p className="font-semibold">
-                      ✓ Uy vazifangiz topshirildi:
-                    </p>
-                    <p className="text-on-surface">{existingSubmission}</p>
-                  </div>
-                )}
-
-                <form onSubmit={handleHomeworkSubmit} className="space-y-3">
-                  <textarea
-                    rows={4}
-                    required
-                    minLength={5}
-                    value={homeworkText}
-                    onChange={(e) => setHomeworkText(e.target.value)}
-                    placeholder="Javobingizni shu yerga yozing..."
-                    className="w-full px-4 py-3 rounded-lg border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20"
-                  />
-                  <button
-                    type="submit"
-                    disabled={savingHw}
-                    className="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold transition-colors cursor-pointer"
-                  >
-                    {savingHw ? "Saqlanmoqda..." : "Uy vazifasini topshirish"}
-                  </button>
-                </form>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* RIGHT SIDEBAR: Lesson Playlist */}
-        <aside className="lg:col-span-4 bg-surface-lowest border border-outline-variant rounded-2xl p-5 flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-base font-bold text-primary">
-              Darslar ro&apos;yxati
-            </h2>
-            <span className="font-mono text-xs text-on-surface-variant tabular-nums">
-              {completedIds.length}/{allLessons.length}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            {allLessons.map((lesson) => {
-              const isCurrent = lesson.id === activeLesson?.id;
-              const isDone = completedIds.includes(lesson.id);
-
-              return (
-                <button
-                  key={lesson.id}
-                  type="button"
-                  onClick={() => setActiveLessonId(lesson.id)}
-                  className={
-                    isCurrent
-                      ? "w-full text-left p-3.5 rounded-xl bg-secondary-container border border-secondary text-on-secondary-container flex items-start justify-between gap-3 cursor-pointer"
-                      : "w-full text-left p-3.5 rounded-xl bg-surface-low border border-transparent hover:border-outline-variant text-on-surface flex items-start justify-between gap-3 cursor-pointer transition-colors"
-                  }
-                >
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex items-center gap-1.5">
+                    <div className="space-y-1 min-w-0">
                       <span className="text-[11px] font-semibold text-on-surface-variant">
                         {lesson.moduleNumber}-modul
                       </span>
-                      {lesson.isFromDb && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-tertiary-container text-tertiary">
-                          Yangi
-                        </span>
-                      )}
+                      <p className="text-xs sm:text-sm font-semibold leading-snug">
+                        {lesson.title}
+                      </p>
                     </div>
-                    <p className="text-xs sm:text-sm font-semibold leading-snug">
-                      {lesson.title}
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-1 shrink-0">
-                    <span className="font-mono text-[11px] text-on-surface-variant tabular-nums">
-                      {lesson.duration}
-                    </span>
                     {isDone && (
-                      <span className="text-[11px] font-bold text-success">
+                      <span className="text-[11px] font-bold text-success shrink-0">
                         ✓ Tugadi
                       </span>
                     )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </aside>
-      </div>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+        </div>
+      )}
     </main>
   );
 }
