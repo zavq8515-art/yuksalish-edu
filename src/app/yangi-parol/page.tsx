@@ -22,33 +22,53 @@ export default function YangiParolPage() {
       return;
     }
 
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (
+        session &&
+        (event === "PASSWORD_RECOVERY" ||
+          event === "SIGNED_IN" ||
+          event === "INITIAL_SESSION")
+      ) {
+        setSessionReady(true);
+        setErrorMsg(null);
+        setCheckingSession(false);
+      }
+    });
+
     async function prepareRecoverySession() {
-      // Agar havolada ?code=... bo'lsa, uni sessiyaga aylantiramiz
       const params = new URLSearchParams(window.location.search);
       const code = params.get("code");
+      const tokenHash = params.get("token_hash");
+      const type = params.get("type");
+
       if (code) {
-        const { error } = await supabase!.auth.exchangeCodeForSession(code);
-        if (error) {
-          setErrorMsg(
-            "Tiklash havolasi eskirgan yoki ishlatilgan. Iltimos, qaytadan yangi havola so'rang."
-          );
-          setCheckingSession(false);
-          return;
-        }
+        await supabase!.auth.exchangeCodeForSession(code);
+      } else if (tokenHash && type === "recovery") {
+        await supabase!.auth.verifyOtp({
+          token_hash: tokenHash,
+          type: "recovery",
+        });
       }
 
       const { data } = await supabase!.auth.getSession();
       if (data.session) {
         setSessionReady(true);
+        setErrorMsg(null);
       } else {
         setErrorMsg(
-          "Tasdiqlangan sessiya topilmadi. Iltimos, pochtangizga kelgan eng oxirgi havolani bosing yoki yangidan so'rang."
+          "Tasdiqlangan sessiya topilmadi. Iltimos, pochtangizga kelgan eng oxirgi havolani shu brauzerda oching yoki yangidan so'rang."
         );
       }
       setCheckingSession(false);
     }
 
     prepareRecoverySession();
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
