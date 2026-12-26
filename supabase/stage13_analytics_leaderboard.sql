@@ -102,9 +102,9 @@ as $$
   ex as (
     select
       ex.user_id,
-      coalesce(sum(ex.score), 0)::bigint as pts
+      coalesce(sum(ex.percent), 0)::bigint as pts
     from public.exam_results ex
-    where p_course_slug is null or ex.subject_slug = p_course_slug
+    where p_course_slug is null or ex.course_slug = p_course_slug
     group by ex.user_id
   ),
   adj as (
@@ -304,3 +304,5 @@ end;
 $$;
 
 grant execute on function public.get_admin_platform_overview() to authenticated;
+
+notify pgrst, 'reload schema';
