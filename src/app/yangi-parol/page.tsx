@@ -22,22 +22,35 @@ export default function YangiParolPage() {
       return;
     }
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (
-        session &&
-        (event === "PASSWORD_RECOVERY" ||
-          event === "SIGNED_IN" ||
-          event === "INITIAL_SESSION")
-      ) {
-        setSessionReady(true);
-        setErrorMsg(null);
-        setCheckingSession(false);
-      }
-    });
-
     async function prepareRecoverySession() {
+      // 1. Implicit hash (#access_token=...&refresh_token=...) ni o'qish — istalgan brauzerda ishlaydi!
+      const hash = window.location.hash.replace(/^#/, "");
+      if (hash) {
+        const hashParams = new URLSearchParams(hash);
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token");
+        const hashError = hashParams.get("error_description");
+
+        if (hashError) {
+          setErrorMsg("Tiklash havolasi eskirgan: " + hashError);
+          setCheckingSession(false);
+          return;
+        }
+
+        if (accessToken && refreshToken) {
+          const { error } = await supabase!.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (!error) {
+            setSessionReady(true);
+            setCheckingSession(false);
+            return;
+          }
+        }
+      }
+
+      // 2. Query (?code=... yoki ?token_hash=...) bo'lsa tekshirish
       const params = new URLSearchParams(window.location.search);
       const code = params.get("code");
       const tokenHash = params.get("token_hash");
@@ -52,23 +65,19 @@ export default function YangiParolPage() {
         });
       }
 
+      // 3. Mavjud sessiyani tekshirish
       const { data } = await supabase!.auth.getSession();
       if (data.session) {
         setSessionReady(true);
-        setErrorMsg(null);
       } else {
         setErrorMsg(
-          "Tasdiqlangan sessiya topilmadi. Iltimos, pochtangizga kelgan eng oxirgi havolani shu brauzerda oching yoki yangidan so'rang."
+          "Tasdiqlangan sessiya topilmadi. Iltimos, qaytadan yangi tiklash havolasi so'rang va eng oxirgi kelgan xatdagi havolani bosing."
         );
       }
       setCheckingSession(false);
     }
 
     prepareRecoverySession();
-
-    return () => {
-      subscription.unsubscribe();
-    };
   }, []);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {

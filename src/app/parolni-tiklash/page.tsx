@@ -1,8 +1,9 @@
 "use client";
 
+import { createClient as createSupabaseJsClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export default function ParolniTiklashPage() {
   const [email, setEmail] = useState("");
@@ -15,15 +16,27 @@ export default function ParolniTiklashPage() {
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    const supabase = createClient();
-    if (!supabase) {
+    if (!isSupabaseConfigured()) {
       setErrorMsg("Tizim bilan ulanishda xatolik yuz berdi.");
       return;
     }
 
+    // Implicit flow: xatdagi havolani boshqa brauzer yoki telefonda bossangiz ham 100% ishlaydi!
+    const supabase = createSupabaseJsClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        auth: {
+          flowType: "implicit",
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      }
+    );
+
     setLoading(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/auth/callback?next=/yangi-parol`,
+      redirectTo: `${window.location.origin}/yangi-parol`,
     });
     setLoading(false);
 
@@ -36,7 +49,7 @@ export default function ParolniTiklashPage() {
     }
 
     setSuccessMsg(
-      `${email.trim()} pochtangizga parolni tiklash HAVOLASI yuborildi. Xatdagi "Reset Password" havolasini aynan shu brauzerda bosing!`
+      `${email.trim()} pochtangizga parolni tiklash havolasi yuborildi. Xatdagi "Reset Password" tugmasini bosing!`
     );
   }
 
