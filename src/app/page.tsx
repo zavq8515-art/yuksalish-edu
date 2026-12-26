@@ -297,9 +297,9 @@ export default function Home() {
               </span>
             </div>
 
-            <h1 className="font-display font-bold tracking-tight leading-[1.1] text-[clamp(2.15rem,4.6vw,3.75rem)] text-on-surface">
+            <h1 className="font-display font-bold tracking-tight leading-[1.15] text-[clamp(1.55rem,4.4vw,3.5rem)] text-on-surface break-words">
               Bilimingizni sinang.{" "}
-              <span className="gradient-text-hero block mt-1">
+              <span className="gradient-text-hero block mt-1.5">
                 Maqsadingizga erishing.
               </span>
             </h1>
