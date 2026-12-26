@@ -68,7 +68,14 @@ export default function LessonRoomClient({ course }: { course: Course }) {
           homeworkPrompt: row.homework_prompt ?? null,
         }));
         setLessons(mapped);
-        setActiveLessonId(mapped[0].id);
+        const requestedId =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("dars")
+            : null;
+        const matched = requestedId
+          ? mapped.find((m) => m.id === requestedId)
+          : null;
+        setActiveLessonId(matched ? matched.id : mapped[0].id);
       } else {
         setLessons([]);
         setActiveLessonId("");
