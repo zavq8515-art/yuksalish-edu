@@ -4,6 +4,11 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { COURSES } from "@/data/courses";
 import { createClient } from "@/lib/supabase/client";
+import {
+  parseLessonMaterials,
+  type LessonMaterial,
+} from "@/lib/materials";
+import MaterialUploader from "@/components/MaterialUploader";
 
 interface PaymentRequestRow {
   id: string;
@@ -27,6 +32,7 @@ interface LessonRow {
   title: string;
   video_url: string | null;
   pdf_url: string | null;
+  materials?: LessonMaterial[] | null;
   description: string | null;
   homework_prompt: string | null;
   created_at: string;
@@ -72,7 +78,7 @@ export default function AdminDashboardClient() {
   const [lessonModule, setLessonModule] = useState(1);
   const [lessonTitle, setLessonTitle] = useState("");
   const [lessonVideoUrl, setLessonVideoUrl] = useState("");
-  const [lessonPdfUrl, setLessonPdfUrl] = useState("");
+  const [lessonMaterials, setLessonMaterials] = useState<LessonMaterial[]>([]);
   const [lessonDesc, setLessonDesc] = useState("");
   const [lessonHomework, setLessonHomework] = useState("");
   const [savingLesson, setSavingLesson] = useState(false);
@@ -155,9 +161,7 @@ export default function AdminDashboardClient() {
       // Load lessons
       const { data: lessonData } = await supabase!
         .from("lessons")
-        .select(
-          "id, course_slug, module_number, title, video_url, pdf_url, description, homework_prompt, created_at"
-        )
+        .select("*")
         .order("created_at", { ascending: false });
       if (lessonData) setLessons(lessonData as LessonRow[]);
     }
@@ -275,7 +279,8 @@ export default function AdminDashboardClient() {
       module_number: lessonModule,
       title: lessonTitle.trim(),
       video_url: lessonVideoUrl.trim() || null,
-      pdf_url: lessonPdfUrl.trim() || null,
+      pdf_url: lessonMaterials[0]?.url || null,
+      materials: lessonMaterials,
       description: lessonDesc.trim() || null,
       homework_prompt: lessonHomework.trim() || null,
     };
@@ -326,7 +331,7 @@ export default function AdminDashboardClient() {
     setLessonModule(l.module_number);
     setLessonTitle(l.title);
     setLessonVideoUrl(l.video_url || "");
-    setLessonPdfUrl(l.pdf_url || "");
+    setLessonMaterials(parseLessonMaterials(l.materials, l.pdf_url));
     setLessonDesc(l.description || "");
     setLessonHomework(l.homework_prompt || "");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -336,7 +341,7 @@ export default function AdminDashboardClient() {
     setEditingLessonId(null);
     setLessonTitle("");
     setLessonVideoUrl("");
-    setLessonPdfUrl("");
+    setLessonMaterials([]);
     setLessonDesc("");
     setLessonHomework("");
   }
@@ -810,18 +815,11 @@ export default function AdminDashboardClient() {
                 />
               </div>
 
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-primary">
-                  PDF konspekt havolasi (ixtiyoriy)
-                </label>
-                <input
-                  type="url"
-                  value={lessonPdfUrl}
-                  onChange={(e) => setLessonPdfUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
-                />
-              </div>
+              <MaterialUploader
+                courseSlug={lessonCourseSlug}
+                materials={lessonMaterials}
+                onChange={setLessonMaterials}
+              />
 
               <div className="flex flex-col gap-1">
                 <label className="text-xs font-semibold text-primary">
@@ -903,6 +901,12 @@ export default function AdminDashboardClient() {
                     <p className="font-display font-bold text-sm text-primary">
                       {l.title}
                     </p>
+                    {parseLessonMaterials(l.materials, l.pdf_url).length > 0 && (
+                      <p className="text-xs text-secondary font-medium">
+                        📎 {parseLessonMaterials(l.materials, l.pdf_url).length} ta
+                        fayl biriktirilgan
+                      </p>
+                    )}
                     {l.homework_prompt && (
                       <p className="text-xs text-on-surface-variant">
                         Vazifa: {l.homework_prompt}

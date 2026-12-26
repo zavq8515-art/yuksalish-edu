@@ -4,6 +4,11 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { COURSES } from "@/data/courses";
 import { createClient } from "@/lib/supabase/client";
+import {
+  parseLessonMaterials,
+  type LessonMaterial,
+} from "@/lib/materials";
+import MaterialUploader from "@/components/MaterialUploader";
 
 interface TeacherLessonRow {
   id: string;
@@ -12,6 +17,9 @@ interface TeacherLessonRow {
   title: string;
   video_url: string | null;
   pdf_url: string | null;
+  materials?: LessonMaterial[] | null;
+  description?: string | null;
+  homework_prompt?: string | null;
   created_at: string;
 }
 
@@ -36,7 +44,9 @@ export default function TeacherDashboardClient() {
   const [moduleNumber, setModuleNumber] = useState(1);
   const [lessonTitle, setLessonTitle] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
-  const [pdfUrl, setPdfUrl] = useState("");
+  const [materials, setMaterials] = useState<LessonMaterial[]>([]);
+  const [description, setDescription] = useState("");
+  const [homeworkPrompt, setHomeworkPrompt] = useState("");
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
@@ -75,12 +85,10 @@ export default function TeacherDashboardClient() {
 
         const { data: lessonData } = await supabase!
           .from("lessons")
-          .select(
-            "id, course_slug, module_number, title, video_url, pdf_url, created_at"
-          )
+          .select("*")
           .order("created_at", { ascending: false })
-          .limit(20);
-        if (lessonData) setLessons(lessonData);
+          .limit(30);
+        if (lessonData) setLessons(lessonData as TeacherLessonRow[]);
 
         const { data: hwData } = await supabase!
           .from("homework_submissions")
@@ -115,31 +123,33 @@ export default function TeacherDashboardClient() {
         module_number: moduleNumber,
         title: lessonTitle.trim(),
         video_url: videoUrl.trim() || null,
-        pdf_url: pdfUrl.trim() || null,
+        pdf_url: materials[0]?.url || null,
+        materials,
+        description: description.trim() || null,
+        homework_prompt: homeworkPrompt.trim() || null,
         created_by: userId,
       })
-      .select(
-        "id, course_slug, module_number, title, video_url, pdf_url, created_at"
-      )
+      .select("*")
       .single();
     setSaving(false);
 
     if (error) {
       setErrorNotice(
-        "Darsni saqlashda xatolik (avval supabase/stage9_tables.sql ni SQL Editor da Run qilganingizni tekshiring): " +
-          error.message
+        "Darsni saqlashda xatolik: " + error.message
       );
       return;
     }
 
     if (data) {
-      setLessons((prev) => [data, ...prev]);
+      setLessons((prev) => [data as TeacherLessonRow, ...prev]);
     }
     setLessonTitle("");
     setVideoUrl("");
-    setPdfUrl("");
+    setMaterials([]);
+    setDescription("");
+    setHomeworkPrompt("");
     setSavedNotice(
-      "Yangi video dars Supabase bazasiga saqlandi! Endi barcha o'quvchilar uni Dars xonasida ko'ra oladi."
+      "Yangi dars va barcha fayllar saqlandi! Endi o'quvchilar uni Dars xonasida ko'rib, fayllarni yuklab ola oladi."
     );
   }
 
@@ -267,19 +277,19 @@ export default function TeacherDashboardClient() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-semibold text-primary">
-                  Modul
+                  Modul raqami
                 </label>
-                <select
+                <input
+                  type="number"
+                  min={1}
+                  max={99}
+                  required
                   value={moduleNumber}
-                  onChange={(e) => setModuleNumber(Number(e.target.value))}
-                  className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface"
-                >
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <option key={n} value={n}>
-                      {n}-modul
-                    </option>
-                  ))}
-                </select>
+                  onChange={(e) =>
+                    setModuleNumber(Math.max(1, Number(e.target.value) || 1))
+                  }
+                  className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface font-mono"
+                />
               </div>
             </div>
 
@@ -310,15 +320,34 @@ export default function TeacherDashboardClient() {
               />
             </div>
 
+            <MaterialUploader
+              courseSlug={courseSlug}
+              materials={materials}
+              onChange={setMaterials}
+            />
+
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-semibold text-primary">
-                PDF konspekt havolasi (ixtiyoriy)
+                Dars tavsifi (ixtiyoriy)
               </label>
-              <input
-                type="url"
-                value={pdfUrl}
-                onChange={(e) => setPdfUrl(e.target.value)}
-                placeholder="https://..."
+              <textarea
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Bu darsda o'quvchi nimalarni o'rganadi..."
+                className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-semibold text-primary">
+                Uy vazifasi topshirig&apos;i (ixtiyoriy)
+              </label>
+              <textarea
+                rows={2}
+                value={homeworkPrompt}
+                onChange={(e) => setHomeworkPrompt(e.target.value)}
+                placeholder="Masalan: Yuklangan Word fayldagi 1–10-misollarni ishlab javobini yozing..."
                 className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface"
               />
             </div>
@@ -366,6 +395,14 @@ export default function TeacherDashboardClient() {
                   <p className="font-display font-bold text-sm text-primary">
                     {item.title}
                   </p>
+                  {parseLessonMaterials(item.materials, item.pdf_url).length >
+                    0 && (
+                    <p className="text-xs text-secondary font-medium">
+                      📎{" "}
+                      {parseLessonMaterials(item.materials, item.pdf_url).length}{" "}
+                      ta fayl biriktirilgan
+                    </p>
+                  )}
                   {item.video_url && (
                     <p className="text-xs text-on-surface-variant truncate">
                       Video: {item.video_url}

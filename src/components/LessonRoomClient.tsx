@@ -5,6 +5,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Course } from "@/data/courses";
 import { createClient } from "@/lib/supabase/client";
 import { getEmbedVideoUrl } from "@/lib/video";
+import {
+  formatFileSize,
+  getMaterialBadge,
+  isImageMaterial,
+  parseLessonMaterials,
+  type LessonMaterial,
+} from "@/lib/materials";
 
 interface LessonItem {
   id: string;
@@ -12,7 +19,7 @@ interface LessonItem {
   title: string;
   description: string | null;
   videoUrl: string | null;
-  pdfUrl: string | null;
+  materials: LessonMaterial[];
   homeworkPrompt: string | null;
 }
 
@@ -45,9 +52,7 @@ export default function LessonRoomClient({ course }: { course: Course }) {
       // 100% faqat Admin / O'qituvchi yuklagan haqiqiy darslarni modul tartibida olish
       const { data: lessonRows } = await supabase!
         .from("lessons")
-        .select(
-          "id, module_number, title, video_url, pdf_url, description, homework_prompt, created_at"
-        )
+        .select("*")
         .eq("course_slug", course.slug)
         .order("module_number", { ascending: true })
         .order("created_at", { ascending: true });
@@ -57,10 +62,10 @@ export default function LessonRoomClient({ course }: { course: Course }) {
           id: `db-${row.id}`,
           moduleNumber: row.module_number || 1,
           title: row.title,
-          description: row.description,
-          videoUrl: row.video_url,
-          pdfUrl: row.pdf_url,
-          homeworkPrompt: row.homework_prompt,
+          description: row.description ?? null,
+          videoUrl: row.video_url ?? null,
+          materials: parseLessonMaterials(row.materials, row.pdf_url),
+          homeworkPrompt: row.homework_prompt ?? null,
         }));
         setLessons(mapped);
         setActiveLessonId(mapped[0].id);
@@ -331,7 +336,10 @@ export default function LessonRoomClient({ course }: { course: Course }) {
                       : "px-4 py-2 rounded-lg bg-surface-low text-on-surface-variant hover:text-primary text-sm font-semibold cursor-pointer"
                   }
                 >
-                  PDF va materiallar
+                  Fayllar va materiallar
+                  {activeLesson && activeLesson.materials.length > 0
+                    ? ` (${activeLesson.materials.length})`
+                    : ""}
                 </button>
                 <button
                   type="button"
@@ -360,28 +368,71 @@ export default function LessonRoomClient({ course }: { course: Course }) {
 
               {activeTab === "pdf" && activeLesson && (
                 <div className="space-y-4">
-                  {activeLesson.pdfUrl ? (
-                    <div className="p-4 rounded-xl bg-secondary-container border border-secondary/30 flex flex-wrap items-center justify-between gap-4">
-                      <div>
-                        <p className="font-display font-bold text-sm text-on-secondary-container">
-                          Dars uchun PDF / o&apos;quv material
-                        </p>
-                        <p className="text-xs text-on-secondary-container/80 mt-0.5">
-                          {activeLesson.title}
-                        </p>
-                      </div>
-                      <a
-                        href={activeLesson.pdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-4 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-xs sm:text-sm font-semibold transition-colors"
-                      >
-                        Materialni ochish ↗
-                      </a>
+                  {activeLesson.materials.length > 0 ? (
+                    <div className="flex flex-col gap-3">
+                      {activeLesson.materials.map((mat, idx) => {
+                        const badge = getMaterialBadge(mat.name, mat.type);
+                        const isImg = isImageMaterial(mat.name, mat.type);
+                        const sizeLabel = formatFileSize(mat.size);
+
+                        return (
+                          <div
+                            key={`${mat.url}-${idx}`}
+                            className="p-4 rounded-xl bg-surface-low border border-outline-variant flex flex-col gap-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                  className={`px-2.5 py-1 rounded-md text-xs font-bold shrink-0 ${badge.className}`}
+                                >
+                                  {badge.label}
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="font-display font-bold text-sm text-primary truncate">
+                                    {mat.name}
+                                  </p>
+                                  {sizeLabel && (
+                                    <p className="text-xs text-on-surface-variant">
+                                      Hajmi: {sizeLabel}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+
+                              <a
+                                href={mat.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                download={mat.name}
+                                className="px-4 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-xs sm:text-sm font-semibold transition-colors shrink-0"
+                              >
+                                Yuklab olish / Ochish ↗
+                              </a>
+                            </div>
+
+                            {isImg && (
+                              <a
+                                href={mat.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block"
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={mat.url}
+                                  alt={mat.name}
+                                  className="max-h-72 rounded-lg border border-outline-variant object-contain bg-surface-lowest"
+                                />
+                              </a>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   ) : (
                     <p className="text-sm text-on-surface-variant">
-                      Ushbu darsga PDF material biriktirilmagan.
+                      Ushbu darsga hozircha fayl yoki o&apos;quv material
+                      biriktirilmagan.
                     </p>
                   )}
                 </div>
