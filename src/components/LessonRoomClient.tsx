@@ -23,19 +23,42 @@ interface LessonItem {
   homeworkPrompt: string | null;
 }
 
+interface HomeworkSubmissionInfo {
+  answerText: string;
+  score: string | null;
+  teacherFeedback: string | null;
+  status: string | null;
+}
+
+interface LessonCommentItem {
+  id: string;
+  lesson_key: string;
+  student_name: string;
+  question_text: string;
+  teacher_reply: string | null;
+  replied_by_name: string | null;
+  created_at: string;
+}
+
 export default function LessonRoomClient({ course }: { course: Course }) {
   const [lessons, setLessons] = useState<LessonItem[]>([]);
   const [loadingLessons, setLoadingLessons] = useState(true);
   const [activeLessonId, setActiveLessonId] = useState<string>("");
-  const [activeTab, setActiveTab] = useState<"tavsif" | "pdf" | "vazifa">(
-    "tavsif"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "tavsif" | "pdf" | "vazifa" | "savol"
+  >("tavsif");
   const [completedIds, setCompletedIds] = useState<string[]>([]);
   const [homeworkText, setHomeworkText] = useState("");
   const [submittedHomeworks, setSubmittedHomeworks] = useState<
-    Record<string, string>
+    Record<string, HomeworkSubmissionInfo>
   >({});
   const [savingHw, setSavingHw] = useState(false);
+
+  // Q&A Comments state
+  const [comments, setComments] = useState<LessonCommentItem[]>([]);
+  const [questionText, setQuestionText] = useState("");
+  const [savingQuestion, setSavingQuestion] = useState(false);
+  const [questionNotice, setQuestionNotice] = useState<string | null>(null);
 
   const activeLesson =
     lessons.find((l) => l.id === activeLessonId) ?? lessons[0] ?? null;
@@ -83,6 +106,18 @@ export default function LessonRoomClient({ course }: { course: Course }) {
 
       setLoadingLessons(false);
 
+      // Load public Q&A comments for this course
+      const { data: commentRows } = await supabase!
+        .from("lesson_comments")
+        .select(
+          "id, lesson_key, student_name, question_text, teacher_reply, replied_by_name, created_at"
+        )
+        .eq("course_slug", course.slug)
+        .order("created_at", { ascending: false });
+      if (commentRows) {
+        setComments(commentRows as LessonCommentItem[]);
+      }
+
       const { data: authData } = await supabase!.auth.getUser();
       if (!authData.user) return;
 
@@ -98,16 +133,21 @@ export default function LessonRoomClient({ course }: { course: Course }) {
 
       const { data: hwRows } = await supabase!
         .from("homework_submissions")
-        .select("lesson_key, answer_text")
+        .select("lesson_key, answer_text, score, teacher_feedback, status")
         .eq("user_id", authData.user.id)
         .eq("course_slug", course.slug)
         .order("submitted_at", { ascending: false });
 
       if (hwRows && hwRows.length > 0) {
-        const hwMap: Record<string, string> = {};
+        const hwMap: Record<string, HomeworkSubmissionInfo> = {};
         for (const r of hwRows) {
           if (!hwMap[r.lesson_key]) {
-            hwMap[r.lesson_key] = r.answer_text;
+            hwMap[r.lesson_key] = {
+              answerText: r.answer_text,
+              score: r.score ?? null,
+              teacherFeedback: r.teacher_feedback ?? null,
+              status: r.status ?? null,
+            };
           }
         }
         setSubmittedHomeworks(hwMap);
@@ -154,9 +194,14 @@ export default function LessonRoomClient({ course }: { course: Course }) {
     if (!activeLesson || homeworkText.trim().length < 5) return;
 
     const answer = homeworkText.trim();
-    const updated = {
+    const updated: Record<string, HomeworkSubmissionInfo> = {
       ...submittedHomeworks,
-      [activeLesson.id]: answer,
+      [activeLesson.id]: {
+        answerText: answer,
+        score: null,
+        teacherFeedback: null,
+        status: "pending",
+      },
     };
     setSubmittedHomeworks(updated);
     setHomeworkText("");
@@ -184,6 +229,61 @@ export default function LessonRoomClient({ course }: { course: Course }) {
 
     setSavingHw(false);
   }
+
+  async function handleAskQuestion(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!activeLesson || questionText.trim().length < 3) return;
+
+    const supabase = createClient();
+    if (!supabase) return;
+
+    const { data: authData } = await supabase.auth.getUser();
+    if (!authData.user) {
+      setQuestionNotice("Savol berish uchun avval tizimga kiring.");
+      return;
+    }
+
+    setSavingQuestion(true);
+    setQuestionNotice(null);
+
+    const studentName =
+      typeof authData.user.user_metadata?.full_name === "string" &&
+      authData.user.user_metadata.full_name.trim()
+        ? authData.user.user_metadata.full_name.trim()
+        : authData.user.email || "O'quvchi";
+
+    const { data, error } = await supabase
+      .from("lesson_comments")
+      .insert({
+        course_slug: course.slug,
+        lesson_key: activeLesson.id,
+        lesson_title: activeLesson.title,
+        user_id: authData.user.id,
+        student_name: studentName,
+        question_text: questionText.trim(),
+      })
+      .select(
+        "id, lesson_key, student_name, question_text, teacher_reply, replied_by_name, created_at"
+      )
+      .single();
+
+    setSavingQuestion(false);
+
+    if (error) {
+      setQuestionNotice("Savol yuborishda xatolik: " + error.message);
+      return;
+    }
+
+    if (data) {
+      setComments((prev) => [data as LessonCommentItem, ...prev]);
+    }
+    setQuestionText("");
+    setQuestionNotice("✓ Savolingiz yuborildi! O'qituvchi tez orada javob beradi.");
+  }
+
+  const activeLessonComments = activeLesson
+    ? comments.filter((c) => c.lesson_key === activeLesson.id)
+    : [];
 
   const progressPercent =
     lessons.length > 0
@@ -359,6 +459,20 @@ export default function LessonRoomClient({ course }: { course: Course }) {
                 >
                   Uy vazifasi
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("savol")}
+                  className={
+                    activeTab === "savol"
+                      ? "px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold cursor-pointer"
+                      : "px-4 py-2 rounded-lg bg-surface-low text-on-surface-variant hover:text-primary text-sm font-semibold cursor-pointer"
+                  }
+                >
+                  Savol-javob
+                  {activeLessonComments.length > 0
+                    ? ` (${activeLessonComments.length})`
+                    : ""}
+                </button>
               </div>
 
               {activeTab === "tavsif" && activeLesson && (
@@ -458,13 +572,30 @@ export default function LessonRoomClient({ course }: { course: Course }) {
                   </div>
 
                   {existingSubmission && (
-                    <div className="p-4 rounded-xl bg-success-container border border-success/30 text-sm text-success space-y-1">
-                      <p className="font-semibold">
-                        ✓ Uy vazifangiz topshirildi:
-                      </p>
+                    <div className="p-4 rounded-xl bg-success-container border border-success/30 text-sm space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-semibold text-success">
+                          {existingSubmission.status === "checked"
+                            ? "✓ Uy vazifangiz o'qituvchi tomonidan tekshirildi"
+                            : "✓ Uy vazifangiz topshirildi (tekshirilmoqda)"}
+                        </p>
+                        {existingSubmission.score && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-success text-white text-xs font-bold">
+                            Baho: {existingSubmission.score}
+                          </span>
+                        )}
+                      </div>
                       <p className="text-on-surface whitespace-pre-line">
-                        {existingSubmission}
+                        {existingSubmission.answerText}
                       </p>
+                      {existingSubmission.teacherFeedback && (
+                        <div className="p-3 rounded-lg bg-surface-lowest border border-success/30 text-xs text-primary">
+                          <strong className="block mb-0.5 text-success">
+                            O&apos;qituvchi izohi:
+                          </strong>
+                          {existingSubmission.teacherFeedback}
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -486,6 +617,76 @@ export default function LessonRoomClient({ course }: { course: Course }) {
                       {savingHw ? "Saqlanmoqda..." : "Uy vazifasini topshirish"}
                     </button>
                   </form>
+                </div>
+              )}
+
+              {activeTab === "savol" && activeLesson && (
+                <div className="space-y-5">
+                  <form onSubmit={handleAskQuestion} className="space-y-3">
+                    <label className="text-xs font-semibold text-primary block">
+                      Ushbu dars bo&apos;yicha savolingiz bormi? O&apos;qituvchiga
+                      yozing:
+                    </label>
+                    <textarea
+                      rows={3}
+                      required
+                      minLength={3}
+                      value={questionText}
+                      onChange={(e) => setQuestionText(e.target.value)}
+                      placeholder="Savolingizni shu yerga yozing..."
+                      className="w-full px-4 py-3 rounded-lg border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20"
+                    />
+                    {questionNotice && (
+                      <p className="text-xs font-semibold text-secondary">
+                        {questionNotice}
+                      </p>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={savingQuestion}
+                      className="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold transition-colors cursor-pointer"
+                    >
+                      {savingQuestion ? "Yuborilmoqda..." : "Savol yuborish"}
+                    </button>
+                  </form>
+
+                  <div className="space-y-3 pt-2 border-t border-outline-variant">
+                    {activeLessonComments.length === 0 ? (
+                      <p className="text-sm text-on-surface-variant">
+                        Hali bu dars bo&apos;yicha savol berilmagan. Birinchi
+                        bo&apos;lib savol yozishingiz mumkin!
+                      </p>
+                    ) : (
+                      activeLessonComments.map((c) => (
+                        <div
+                          key={c.id}
+                          className="p-4 rounded-xl bg-surface-low border border-outline-variant space-y-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <strong className="text-primary">
+                              {c.student_name}
+                            </strong>
+                            <span className="text-on-surface-variant">
+                              {new Date(c.created_at).toLocaleDateString("uz-UZ")}
+                            </span>
+                          </div>
+                          <p className="text-sm text-on-surface whitespace-pre-line">
+                            {c.question_text}
+                          </p>
+                          {c.teacher_reply && (
+                            <div className="p-3 rounded-lg bg-secondary-container/70 border border-secondary/30 text-sm space-y-1">
+                              <span className="text-xs font-bold text-secondary block">
+                                ✓ {c.replied_by_name || "O'qituvchi"} javobi:
+                              </span>
+                              <p className="text-primary whitespace-pre-line">
+                                {c.teacher_reply}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
                 </div>
               )}
             </div>

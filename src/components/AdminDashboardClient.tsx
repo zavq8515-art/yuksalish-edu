@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { COURSES } from "@/data/courses";
 import { createClient } from "@/lib/supabase/client";
 import {
   parseLessonMaterials,
+  uploadLessonMaterialFile,
   type LessonMaterial,
 } from "@/lib/materials";
 import MaterialUploader from "@/components/MaterialUploader";
@@ -38,6 +39,15 @@ interface LessonRow {
   created_at: string;
 }
 
+interface CourseTeacherRow {
+  course_slug: string;
+  teacher_name: string;
+  teacher_role: string;
+  teacher_bio: string | null;
+  avatar_url: string | null;
+  teacher_email: string | null;
+}
+
 export default function AdminDashboardClient() {
   const [status, setStatus] = useState<
     "loading" | "unauth" | "forbidden" | "allowed"
@@ -47,9 +57,9 @@ export default function AdminDashboardClient() {
   const [userRole, setUserRole] = useState("student");
   const [dbError, setDbError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<"cheklar" | "narxlar" | "darslar">(
-    "cheklar"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "cheklar" | "narxlar" | "darslar" | "oqituvchilar"
+  >("cheklar");
   const [toast, setToast] = useState<string | null>(null);
 
   // Tab 1: Payment Requests
@@ -82,6 +92,24 @@ export default function AdminDashboardClient() {
   const [lessonDesc, setLessonDesc] = useState("");
   const [lessonHomework, setLessonHomework] = useState("");
   const [savingLesson, setSavingLesson] = useState(false);
+
+  // Tab 4: Teachers Management
+  const [teachersMap, setTeachersMap] = useState<
+    Record<string, CourseTeacherRow>
+  >({});
+  const [teacherCourseSlug, setTeacherCourseSlug] = useState(COURSES[0].slug);
+  const [teacherName, setTeacherName] = useState(COURSES[0].teacher.name);
+  const [teacherRoleText, setTeacherRoleText] = useState(
+    COURSES[0].teacher.role
+  );
+  const [teacherBio, setTeacherBio] = useState(COURSES[0].teacher.bio);
+  const [teacherAvatarUrl, setTeacherAvatarUrl] = useState(
+    COURSES[0].teacher.avatar || ""
+  );
+  const [teacherEmailInput, setTeacherEmailInput] = useState("");
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [savingTeacher, setSavingTeacher] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -164,6 +192,26 @@ export default function AdminDashboardClient() {
         .select("*")
         .order("created_at", { ascending: false });
       if (lessonData) setLessons(lessonData as LessonRow[]);
+
+      // Load course teachers
+      const { data: teacherData } = await supabase!
+        .from("course_teachers")
+        .select("*");
+      if (teacherData) {
+        const map: Record<string, CourseTeacherRow> = {};
+        for (const row of teacherData as CourseTeacherRow[]) {
+          map[row.course_slug] = row;
+        }
+        setTeachersMap(map);
+        const first = map[COURSES[0].slug];
+        if (first) {
+          setTeacherName(first.teacher_name);
+          setTeacherRoleText(first.teacher_role);
+          setTeacherBio(first.teacher_bio || "");
+          setTeacherAvatarUrl(first.avatar_url || "");
+          setTeacherEmailInput(first.teacher_email || "");
+        }
+      }
     }
 
     loadAdminData();
@@ -358,6 +406,104 @@ export default function AdminDashboardClient() {
     showToast("Dars o'chirildi.");
   }
 
+  function selectTeacherCourse(slug: string) {
+    setTeacherCourseSlug(slug);
+    const saved = teachersMap[slug];
+    const fallback = COURSES.find((c) => c.slug === slug);
+    if (saved) {
+      setTeacherName(saved.teacher_name);
+      setTeacherRoleText(saved.teacher_role);
+      setTeacherBio(saved.teacher_bio || "");
+      setTeacherAvatarUrl(saved.avatar_url || "");
+      setTeacherEmailInput(saved.teacher_email || "");
+    } else if (fallback) {
+      setTeacherName(fallback.teacher.name);
+      setTeacherRoleText(fallback.teacher.role);
+      setTeacherBio(fallback.teacher.bio);
+      setTeacherAvatarUrl(fallback.teacher.avatar || "");
+      setTeacherEmailInput("");
+    }
+  }
+
+  async function handleTeacherAvatarUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingAvatar(true);
+    const res = await uploadLessonMaterialFile(file, "teachers");
+    setUploadingAvatar(false);
+    if (avatarInputRef.current) avatarInputRef.current.value = "";
+
+    if (res.error) {
+      showToast(res.error);
+      return;
+    }
+    if (res.material?.url) {
+      setTeacherAvatarUrl(res.material.url);
+      showToast("✓ O'qituvchi surati yuklandi!");
+    }
+  }
+
+  async function handleSaveTeacher(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!teacherName.trim()) return;
+    const supabase = createClient();
+    if (!supabase) return;
+
+    setSavingTeacher(true);
+    const cleanEmail = teacherEmailInput.trim().toLowerCase() || null;
+
+    const payload = {
+      course_slug: teacherCourseSlug,
+      teacher_name: teacherName.trim(),
+      teacher_role: teacherRoleText.trim() || "Fan o'qituvchisi",
+      teacher_bio: teacherBio.trim() || null,
+      avatar_url: teacherAvatarUrl.trim() || null,
+      teacher_email: cleanEmail,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error } = await supabase
+      .from("course_teachers")
+      .upsert(payload, { onConflict: "course_slug" });
+
+    if (error) {
+      setSavingTeacher(false);
+      showToast(
+        "O'qituvchini saqlashda xatolik (stage11_teachers_qa.sql ni Run qilganingizni tekshiring): " +
+          error.message
+      );
+      return;
+    }
+
+    let roleMsg = "";
+    if (cleanEmail) {
+      const { data: rpcStatus } = await supabase.rpc(
+        "promote_user_to_teacher",
+        { target_email: cleanEmail }
+      );
+      if (rpcStatus === "promoted") {
+        roleMsg = " O'qituvchi hisobiga 'teacher' huquqi avtomatik berildi!";
+      } else if (rpcStatus === "not_found") {
+        roleMsg =
+          " Eslatma: bu email hali saytda ro'yxatdan o'tmagan — ro'yxatdan o'tgach yana 1 marta Saqlash bosing.";
+      }
+    }
+
+    setTeachersMap((prev) => ({
+      ...prev,
+      [teacherCourseSlug]: {
+        course_slug: teacherCourseSlug,
+        teacher_name: payload.teacher_name,
+        teacher_role: payload.teacher_role,
+        teacher_bio: payload.teacher_bio,
+        avatar_url: payload.avatar_url,
+        teacher_email: payload.teacher_email,
+      },
+    }));
+    setSavingTeacher(false);
+    showToast(`✓ ${getCourseName(teacherCourseSlug)} o'qituvchisi saqlandi!${roleMsg}`);
+  }
+
   if (status === "loading") {
     return (
       <main className="flex-1 flex items-center justify-center p-12 text-sm text-on-surface-variant">
@@ -498,6 +644,18 @@ export default function AdminDashboardClient() {
           }`}
         >
           Darslar, mavzular va vazifalar ({lessons.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("oqituvchilar")}
+          className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+            activeTab === "oqituvchilar"
+              ? "bg-primary text-on-primary"
+              : "bg-surface-lowest border border-outline-variant text-primary hover:bg-surface-low"
+          }`}
+        >
+          O&apos;qituvchilar
         </button>
       </div>
 
@@ -916,6 +1074,217 @@ export default function AdminDashboardClient() {
                 ))}
               </div>
             )}
+          </section>
+        </div>
+      )}
+
+      {/* TAB 4: TEACHERS PROFILES & SUBJECT ASSIGNMENT */}
+      {activeTab === "oqituvchilar" && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <section className="lg:col-span-6 bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
+            <h2 className="font-display text-xl font-bold text-primary">
+              O&apos;qituvchi ma&apos;lumotlari va surati
+            </h2>
+            <p className="text-xs text-on-surface-variant leading-relaxed">
+              Bu yerda kiritgan o&apos;qituvchi surati va ma&apos;lumoti kurs
+              sahifasida darhol ko&apos;rinadi. Emailini ham yozsangiz, u{" "}
+              <Link href="/oqituvchi" className="text-secondary underline">
+                O&apos;qituvchi paneli
+              </Link>{" "}
+              orqali o&apos;z fanining vazifalarini tekshirib, savollarga javob
+              bera oladi.
+            </p>
+
+            <form
+              onSubmit={handleSaveTeacher}
+              className="flex flex-col gap-3.5"
+            >
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  Qaysi fan o&apos;qituvchisi?
+                </label>
+                <select
+                  value={teacherCourseSlug}
+                  onChange={(e) => selectTeacherCourse(e.target.value)}
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                >
+                  {COURSES.map((c) => (
+                    <option key={c.slug} value={c.slug}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Portrait Upload */}
+              <div className="flex items-center gap-4 p-3.5 rounded-xl bg-surface-low border border-outline-variant">
+                {teacherAvatarUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={teacherAvatarUrl}
+                    alt={teacherName || "O'qituvchi"}
+                    className="w-16 h-16 rounded-full object-cover border border-outline-variant shrink-0 bg-surface-lowest"
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded-full bg-primary text-on-primary flex items-center justify-center font-display font-bold text-lg shrink-0">
+                    {(teacherName || "O'Q").slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                <div className="flex flex-col gap-1.5">
+                  <button
+                    type="button"
+                    disabled={uploadingAvatar}
+                    onClick={() => avatarInputRef.current?.click()}
+                    className="px-3.5 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-xs font-semibold cursor-pointer self-start transition-colors"
+                  >
+                    {uploadingAvatar
+                      ? "Surat yuklanmoqda..."
+                      : "Surat yuklash (JPG / PNG)"}
+                  </button>
+                  <p className="text-[11px] text-on-surface-variant">
+                    Kompyuter yoki telefondan o&apos;qituvchi rasmini tanlang
+                  </p>
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleTeacherAvatarUpload}
+                    className="hidden"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  O&apos;qituvchi ism-familiyasi
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={teacherName}
+                  onChange={(e) => setTeacherName(e.target.value)}
+                  placeholder="Masalan: Dilnoza Ostonova"
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  Lavozimi / unvoni
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={teacherRoleText}
+                  onChange={(e) => setTeacherRoleText(e.target.value)}
+                  placeholder="Masalan: Oliy toifali matematika o'qituvchisi"
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  O&apos;qituvchi haqida qisqacha ma&apos;lumot
+                </label>
+                <textarea
+                  rows={3}
+                  value={teacherBio}
+                  onChange={(e) => setTeacherBio(e.target.value)}
+                  placeholder="Tajribasi, yutuqlari va o'qitish uslubi haqida qisqacha yozing..."
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  O&apos;qituvchining saytdagi emaili (panelga kirishi uchun)
+                </label>
+                <input
+                  type="email"
+                  value={teacherEmailInput}
+                  onChange={(e) => setTeacherEmailInput(e.target.value)}
+                  placeholder="oqituvchi@gmail.com"
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+                <span className="text-[11px] text-on-surface-variant">
+                  O&apos;qituvchi saytda shu email bilan ro&apos;yxatdan
+                  o&apos;tgan bo&apos;lsa, unga avtomatik O&apos;qituvchi paneli
+                  ochiladi.
+                </span>
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingTeacher}
+                className="py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold cursor-pointer transition-colors"
+              >
+                {savingTeacher
+                  ? "Saqlanmoqda..."
+                  : "O'qituvchi ma'lumotlarini saqlash"}
+              </button>
+            </form>
+          </section>
+
+          <section className="lg:col-span-6 bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
+            <h2 className="font-display text-xl font-bold text-primary">
+              Fanlarga biriktirilgan o&apos;qituvchilar
+            </h2>
+
+            <div className="flex flex-col gap-3">
+              {COURSES.map((c) => {
+                const saved = teachersMap[c.slug];
+                const name = saved?.teacher_name || c.teacher.name;
+                const role = saved?.teacher_role || c.teacher.role;
+                const avatar = saved?.avatar_url || c.teacher.avatar;
+                const email = saved?.teacher_email;
+
+                return (
+                  <div
+                    key={c.slug}
+                    className="p-4 rounded-xl bg-surface-low border border-outline-variant flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      {avatar ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={avatar}
+                          alt={name}
+                          className="w-12 h-12 rounded-full object-cover border border-outline-variant shrink-0 bg-surface-lowest"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center font-display font-bold text-sm shrink-0">
+                          {c.name.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-semibold text-secondary block">
+                          {c.name}
+                        </span>
+                        <p className="font-display font-bold text-sm text-primary truncate">
+                          {name}
+                        </p>
+                        <p className="text-xs text-on-surface-variant truncate">
+                          {role}
+                        </p>
+                        {email && (
+                          <p className="text-[11px] text-success font-medium truncate">
+                            ✓ Biriktirilgan: {email}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => selectTeacherCourse(c.slug)}
+                      className="px-3 py-1.5 rounded-lg bg-surface-lowest border border-outline-variant text-xs font-semibold text-primary hover:text-secondary cursor-pointer shrink-0"
+                    >
+                      Tahrirlash
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           </section>
         </div>
       )}

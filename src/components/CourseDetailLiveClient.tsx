@@ -23,9 +23,22 @@ interface ModuleGroup {
   lessons: LiveLessonRow[];
 }
 
+interface LiveTeacher {
+  name: string;
+  role: string;
+  bio: string;
+  avatar: string | null;
+}
+
 export default function CourseDetailLiveClient({ course }: { course: Course }) {
   const [livePrice, setLivePrice] = useState(course.priceLabel);
   const [lessons, setLessons] = useState<LiveLessonRow[]>([]);
+  const [liveTeacher, setLiveTeacher] = useState<LiveTeacher>({
+    name: course.teacher.name,
+    role: course.teacher.role,
+    bio: course.teacher.bio,
+    avatar: course.teacher.avatar || null,
+  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -36,7 +49,7 @@ export default function CourseDetailLiveClient({ course }: { course: Course }) {
     }
 
     async function loadLiveData() {
-      const [priceRes, lessonsRes] = await Promise.all([
+      const [priceRes, lessonsRes, teacherRes] = await Promise.all([
         supabase!
           .from("course_settings")
           .select("price_label")
@@ -48,6 +61,11 @@ export default function CourseDetailLiveClient({ course }: { course: Course }) {
           .eq("course_slug", course.slug)
           .order("module_number", { ascending: true })
           .order("created_at", { ascending: true }),
+        supabase!
+          .from("course_teachers")
+          .select("teacher_name, teacher_role, teacher_bio, avatar_url")
+          .eq("course_slug", course.slug)
+          .maybeSingle(),
       ]);
 
       if (priceRes.data?.price_label) {
@@ -58,11 +76,20 @@ export default function CourseDetailLiveClient({ course }: { course: Course }) {
         setLessons(lessonsRes.data as LiveLessonRow[]);
       }
 
+      if (teacherRes.data) {
+        setLiveTeacher({
+          name: teacherRes.data.teacher_name || course.teacher.name,
+          role: teacherRes.data.teacher_role || course.teacher.role,
+          bio: teacherRes.data.teacher_bio || course.teacher.bio,
+          avatar: teacherRes.data.avatar_url || course.teacher.avatar || null,
+        });
+      }
+
       setLoading(false);
     }
 
     loadLiveData();
-  }, [course.slug]);
+  }, [course.slug, course.teacher.avatar, course.teacher.bio, course.teacher.name, course.teacher.role]);
 
   // Group real lessons by module_number
   const moduleGroups: ModuleGroup[] = [];
@@ -311,30 +338,39 @@ export default function CourseDetailLiveClient({ course }: { course: Course }) {
               Kurs o&apos;qituvchisi
             </h2>
             <div className="flex items-center gap-4">
-              {course.teacher.avatar ? (
-                <Image
-                  src={course.teacher.avatar}
-                  alt={course.teacher.name}
-                  width={64}
-                  height={64}
-                  className="w-16 h-16 rounded-full object-cover border border-outline-variant shrink-0"
-                />
+              {liveTeacher.avatar ? (
+                liveTeacher.avatar.startsWith("/") ? (
+                  <Image
+                    src={liveTeacher.avatar}
+                    alt={liveTeacher.name}
+                    width={64}
+                    height={64}
+                    className="w-16 h-16 rounded-full object-cover border border-outline-variant shrink-0"
+                  />
+                ) : (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={liveTeacher.avatar}
+                    alt={liveTeacher.name}
+                    className="w-16 h-16 rounded-full object-cover border border-outline-variant shrink-0 bg-surface-low"
+                  />
+                )
               ) : (
                 <div className="w-16 h-16 rounded-full bg-primary text-on-primary flex items-center justify-center font-display font-bold text-xl shrink-0">
-                  {course.name.slice(0, 2).toUpperCase()}
+                  {liveTeacher.name.slice(0, 2).toUpperCase()}
                 </div>
               )}
               <div>
                 <h3 className="font-display font-bold text-base text-primary">
-                  {course.teacher.name}
+                  {liveTeacher.name}
                 </h3>
                 <p className="text-xs text-on-surface-variant mt-0.5">
-                  {course.teacher.role}
+                  {liveTeacher.role}
                 </p>
               </div>
             </div>
-            <p className="text-sm text-on-surface-variant leading-relaxed">
-              {course.teacher.bio}
+            <p className="text-sm text-on-surface-variant leading-relaxed whitespace-pre-line">
+              {liveTeacher.bio}
             </p>
           </div>
 

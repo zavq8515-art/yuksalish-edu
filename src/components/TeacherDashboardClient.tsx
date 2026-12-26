@@ -29,7 +29,23 @@ interface HomeworkRow {
   course_slug: string;
   lesson_title: string;
   answer_text: string;
+  score?: string | null;
+  teacher_feedback?: string | null;
+  status?: string | null;
   submitted_at: string;
+}
+
+interface LessonCommentRow {
+  id: string;
+  course_slug: string;
+  lesson_key: string;
+  lesson_title: string;
+  student_name: string;
+  question_text: string;
+  teacher_reply: string | null;
+  replied_by_name: string | null;
+  replied_at: string | null;
+  created_at: string;
 }
 
 export default function TeacherDashboardClient() {
@@ -37,9 +53,16 @@ export default function TeacherDashboardClient() {
     "loading" | "unauth" | "forbidden" | "allowed"
   >("loading");
   const [userEmail, setUserEmail] = useState("");
+  const [userName, setUserName] = useState("O'qituvchi");
   const [userId, setUserId] = useState("");
   const [userRole, setUserRole] = useState("student");
+  const [assignedSlugs, setAssignedSlugs] = useState<string[]>([]);
 
+  const [activeTab, setActiveTab] = useState<"darslar" | "vazifalar" | "izohlar">(
+    "darslar"
+  );
+
+  // Add lesson form state
   const [courseSlug, setCourseSlug] = useState(COURSES[0].slug);
   const [moduleNumber, setModuleNumber] = useState(1);
   const [lessonTitle, setLessonTitle] = useState("");
@@ -53,6 +76,21 @@ export default function TeacherDashboardClient() {
 
   const [lessons, setLessons] = useState<TeacherLessonRow[]>([]);
   const [homeworks, setHomeworks] = useState<HomeworkRow[]>([]);
+  const [comments, setComments] = useState<LessonCommentRow[]>([]);
+
+  // Per-homework grading drafts
+  const [gradeScores, setGradeScores] = useState<Record<string, string>>({});
+  const [gradeFeedbacks, setGradeFeedbacks] = useState<Record<string, string>>({});
+  const [savingGradeId, setSavingGradeId] = useState<string | null>(null);
+
+  // Per-comment reply drafts
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [savingReplyId, setSavingReplyId] = useState<string | null>(null);
+
+  const allowedCourses =
+    assignedSlugs.length > 0 && userRole !== "admin"
+      ? COURSES.filter((c) => assignedSlugs.includes(c.slug))
+      : COURSES;
 
   useEffect(() => {
     const supabase = createClient();
@@ -68,8 +106,15 @@ export default function TeacherDashboardClient() {
         return;
       }
 
-      setUserEmail(data.user.email ?? "");
+      const email = (data.user.email ?? "").toLowerCase();
+      setUserEmail(email);
       setUserId(data.user.id);
+      const displayName =
+        typeof data.user.user_metadata?.full_name === "string" &&
+        data.user.user_metadata.full_name.trim()
+          ? data.user.user_metadata.full_name.trim()
+          : email || "O'qituvchi";
+      setUserName(displayName);
 
       const { data: profileRow } = await supabase!
         .from("profiles")
@@ -80,31 +125,97 @@ export default function TeacherDashboardClient() {
       const role = profileRow?.role || "student";
       setUserRole(role);
 
-      if (role === "teacher" || role === "admin") {
-        setStatus("allowed");
-
-        const { data: lessonData } = await supabase!
-          .from("lessons")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(30);
-        if (lessonData) setLessons(lessonData as TeacherLessonRow[]);
-
-        const { data: hwData } = await supabase!
-          .from("homework_submissions")
-          .select(
-            "id, student_name, course_slug, lesson_title, answer_text, submitted_at"
-          )
-          .order("submitted_at", { ascending: false })
-          .limit(20);
-        if (hwData) setHomeworks(hwData);
-      } else {
+      if (role !== "teacher" && role !== "admin") {
         setStatus("forbidden");
+        return;
+      }
+
+      setStatus("allowed");
+
+      // Check which courses are assigned to this teacher by email
+      let mySlugs: string[] = [];
+      if (email) {
+        const { data: assignedRows } = await supabase!
+          .from("course_teachers")
+          .select("course_slug, teacher_name")
+          .ilike("teacher_email", email);
+
+        if (assignedRows && assignedRows.length > 0) {
+          mySlugs = assignedRows.map((r) => r.course_slug);
+          setAssignedSlugs(mySlugs);
+          if (role !== "admin") {
+            setCourseSlug(mySlugs[0]);
+          }
+          if (assignedRows[0].teacher_name) {
+            setUserName(assignedRows[0].teacher_name);
+          }
+        }
+      }
+
+      const filterByAssigned = role !== "admin" && mySlugs.length > 0;
+
+      // Load lessons
+      let lessonQuery = supabase!
+        .from("lessons")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (filterByAssigned) {
+        lessonQuery = lessonQuery.in("course_slug", mySlugs);
+      }
+      const { data: lessonData } = await lessonQuery;
+      if (lessonData) setLessons(lessonData as TeacherLessonRow[]);
+
+      // Load homeworks
+      let hwQuery = supabase!
+        .from("homework_submissions")
+        .select("*")
+        .order("submitted_at", { ascending: false })
+        .limit(50);
+      if (filterByAssigned) {
+        hwQuery = hwQuery.in("course_slug", mySlugs);
+      }
+      const { data: hwData } = await hwQuery;
+      if (hwData) {
+        const rows = hwData as HomeworkRow[];
+        setHomeworks(rows);
+        const scoresInit: Record<string, string> = {};
+        const fbInit: Record<string, string> = {};
+        for (const r of rows) {
+          scoresInit[r.id] = r.score || "";
+          fbInit[r.id] = r.teacher_feedback || "";
+        }
+        setGradeScores(scoresInit);
+        setGradeFeedbacks(fbInit);
+      }
+
+      // Load lesson comments (Q&A)
+      let commentQuery = supabase!
+        .from("lesson_comments")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (filterByAssigned) {
+        commentQuery = commentQuery.in("course_slug", mySlugs);
+      }
+      const { data: commentData } = await commentQuery;
+      if (commentData) {
+        const rows = commentData as LessonCommentRow[];
+        setComments(rows);
+        const drafts: Record<string, string> = {};
+        for (const c of rows) {
+          drafts[c.id] = c.teacher_reply || "";
+        }
+        setReplyDrafts(drafts);
       }
     }
 
     checkAccess();
   }, []);
+
+  function getCourseName(slug: string) {
+    return COURSES.find((c) => c.slug === slug)?.name || slug;
+  }
 
   async function handleAddLesson(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -134,9 +245,7 @@ export default function TeacherDashboardClient() {
     setSaving(false);
 
     if (error) {
-      setErrorNotice(
-        "Darsni saqlashda xatolik: " + error.message
-      );
+      setErrorNotice("Darsni saqlashda xatolik: " + error.message);
       return;
     }
 
@@ -149,12 +258,105 @@ export default function TeacherDashboardClient() {
     setDescription("");
     setHomeworkPrompt("");
     setSavedNotice(
-      "Yangi dars va barcha fayllar saqlandi! Endi o'quvchilar uni Dars xonasida ko'rib, fayllarni yuklab ola oladi."
+      "Yangi dars va barcha fayllar saqlandi! Endi o'quvchilar uni Dars xonasida ko'ra oladi."
     );
   }
 
-  function getCourseName(slug: string) {
-    return COURSES.find((c) => c.slug === slug)?.name || slug;
+  async function handleDeleteLesson(id: string) {
+    const supabase = createClient();
+    if (!supabase) return;
+    const { error } = await supabase.from("lessons").delete().eq("id", id);
+    if (error) {
+      setErrorNotice("O'chirishda xatolik: " + error.message);
+      return;
+    }
+    setLessons((prev) => prev.filter((l) => l.id !== id));
+    setSavedNotice("Dars o'chirildi.");
+  }
+
+  async function handleGradeHomework(hw: HomeworkRow) {
+    const supabase = createClient();
+    if (!supabase) return;
+    setSavingGradeId(hw.id);
+    setErrorNotice(null);
+
+    const scoreVal = (gradeScores[hw.id] || "").trim() || "Tekshirildi";
+    const fbVal = (gradeFeedbacks[hw.id] || "").trim() || null;
+
+    const { error } = await supabase
+      .from("homework_submissions")
+      .update({
+        score: scoreVal,
+        teacher_feedback: fbVal,
+        status: "checked",
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq("id", hw.id);
+
+    setSavingGradeId(null);
+
+    if (error) {
+      setErrorNotice(
+        "Vazifani tekshirishda xatolik (stage11_teachers_qa.sql ni Run qilganingizni tekshiring): " +
+          error.message
+      );
+      return;
+    }
+
+    setHomeworks((prev) =>
+      prev.map((item) =>
+        item.id === hw.id
+          ? {
+              ...item,
+              score: scoreVal,
+              teacher_feedback: fbVal,
+              status: "checked",
+            }
+          : item
+      )
+    );
+    setSavedNotice(`✓ ${hw.student_name} ning uy vazifasi tekshirildi!`);
+  }
+
+  async function handleReplyComment(comment: LessonCommentRow) {
+    const replyText = (replyDrafts[comment.id] || "").trim();
+    if (!replyText) return;
+    const supabase = createClient();
+    if (!supabase) return;
+
+    setSavingReplyId(comment.id);
+    setErrorNotice(null);
+
+    const nowIso = new Date().toISOString();
+    const { error } = await supabase
+      .from("lesson_comments")
+      .update({
+        teacher_reply: replyText,
+        replied_by_name: userName,
+        replied_at: nowIso,
+      })
+      .eq("id", comment.id);
+
+    setSavingReplyId(null);
+
+    if (error) {
+      setErrorNotice("Javob yuborishda xatolik: " + error.message);
+      return;
+    }
+
+    setComments((prev) =>
+      prev.map((item) =>
+        item.id === comment.id
+          ? {
+              ...item,
+              teacher_reply: replyText,
+              replied_by_name: userName,
+              replied_at: nowIso,
+            }
+          : item
+      )
+    );
+    setSavedNotice(`✓ ${comment.student_name} ning savoliga javob yuborildi!`);
   }
 
   if (status === "loading") {
@@ -191,7 +393,7 @@ export default function TeacherDashboardClient() {
       <main className="flex-1 flex items-center justify-center p-8">
         <div className="max-w-lg w-full bg-surface-lowest border border-outline-variant rounded-2xl p-8 space-y-4">
           <span className="inline-block px-3 py-1 rounded-full bg-warning-container text-warning text-xs font-semibold">
-            Rollar nazorati (RBAC) himoyasi faol
+            Rollar nazorati himoyasi faol
           </span>
           <h1 className="font-display text-2xl font-bold text-primary">
             Bu bo&apos;lim faqat O&apos;qituvchi va Adminlar uchun
@@ -199,12 +401,8 @@ export default function TeacherDashboardClient() {
           <p className="text-sm text-on-surface-variant leading-relaxed">
             Sizning joriy rolingiz:{" "}
             <strong className="text-primary">{userRole}</strong> ({userEmail}).
-            O&apos;zingizni admin yoki o&apos;qituvchi qilish uchun{" "}
-            <Link href="/admin" className="text-secondary underline">
-              /admin
-            </Link>{" "}
-            sahifasidagi 1 qatorli SQL buyrug&apos;ini Supabase SQL Editor da
-            bajaring.
+            O&apos;qituvchi huquqini olish uchun administratoringizga murojaat
+            qiling.
           </p>
           <Link
             href="/kabinet"
@@ -217,19 +415,26 @@ export default function TeacherDashboardClient() {
     );
   }
 
+  const pendingHwCount = homeworks.filter((h) => h.status !== "checked").length;
+  const unansweredCount = comments.filter((c) => !c.teacher_reply).length;
+
   return (
-    <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col gap-8">
+    <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col gap-6">
+      {/* Header Banner */}
       <section className="bg-primary text-on-primary rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="inline-block px-3 py-1 rounded-full bg-primary-container text-cyan-accent text-xs font-semibold">
-            Rol: {userRole.toUpperCase()} • Supabase bilan ulangan
+            O&apos;QITUVCHI KABINETI • {userName}
           </span>
           <h1 className="font-display text-2xl sm:text-3xl font-bold mt-2">
-            O&apos;qituvchi kabineti
+            Darslar, uy vazifalari va savol-javoblar
           </h1>
           <p className="text-sm text-on-primary-container mt-1">
-            Qo&apos;shgan video darslaringiz darhol barcha o&apos;quvchilarning
-            Dars xonasida chiqadi.
+            {assignedSlugs.length > 0 && userRole !== "admin"
+              ? `Biriktirilgan fan(lar): ${assignedSlugs
+                  .map(getCourseName)
+                  .join(", ")}`
+              : "Barcha fanlar bo'yicha darslarni, vazifalarni va izohlarni boshqarishingiz mumkin."}
           </p>
         </div>
         <Link
@@ -240,215 +445,408 @@ export default function TeacherDashboardClient() {
         </Link>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Add Lesson Form */}
-        <section className="lg:col-span-6 bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
-          <h2 className="font-display text-xl font-bold text-primary">
-            Yangi video dars qo&apos;shish (YouTube / Vimeo)
-          </h2>
+      {savedNotice && (
+        <div className="p-3.5 rounded-xl bg-success-container text-success text-sm font-semibold">
+          {savedNotice}
+        </div>
+      )}
+      {errorNotice && (
+        <div className="p-3.5 rounded-xl bg-error-container text-error text-sm font-medium">
+          {errorNotice}
+        </div>
+      )}
 
-          {savedNotice && (
-            <div className="p-3.5 rounded-xl bg-success-container text-success text-sm font-medium">
-              ✓ {savedNotice}
-            </div>
+      {/* 3 TABS */}
+      <div className="flex flex-wrap gap-2 border-b border-outline-variant pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab("darslar")}
+          className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+            activeTab === "darslar"
+              ? "bg-primary text-on-primary"
+              : "bg-surface-lowest border border-outline-variant text-primary hover:bg-surface-low"
+          }`}
+        >
+          Darslarim ({lessons.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("vazifalar")}
+          className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer flex items-center gap-2 ${
+            activeTab === "vazifalar"
+              ? "bg-primary text-on-primary"
+              : "bg-surface-lowest border border-outline-variant text-primary hover:bg-surface-low"
+          }`}
+        >
+          <span>Uy vazifalari ({homeworks.length})</span>
+          {pendingHwCount > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-warning text-white text-xs font-bold">
+              {pendingHwCount}
+            </span>
           )}
+        </button>
 
-          {errorNotice && (
-            <div className="p-3.5 rounded-xl bg-error-container text-error text-sm font-medium">
-              {errorNotice}
-            </div>
+        <button
+          type="button"
+          onClick={() => setActiveTab("izohlar")}
+          className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer flex items-center gap-2 ${
+            activeTab === "izohlar"
+              ? "bg-primary text-on-primary"
+              : "bg-surface-lowest border border-outline-variant text-primary hover:bg-surface-low"
+          }`}
+        >
+          <span>Savol-javoblar ({comments.length})</span>
+          {unansweredCount > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-secondary text-on-secondary text-xs font-bold">
+              {unansweredCount}
+            </span>
           )}
+        </button>
+      </div>
 
-          <form onSubmit={handleAddLesson} className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="sm:col-span-2 flex flex-col gap-1.5">
-                <label className="text-sm font-semibold text-primary">Fan</label>
-                <select
-                  value={courseSlug}
-                  onChange={(e) => setCourseSlug(e.target.value)}
-                  className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface"
-                >
-                  {COURSES.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+      {/* TAB 1: LESSONS */}
+      {activeTab === "darslar" && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <section className="lg:col-span-6 bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
+            <h2 className="font-display text-xl font-bold text-primary">
+              Yangi video dars va material qo&apos;shish
+            </h2>
+
+            <form onSubmit={handleAddLesson} className="flex flex-col gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2 flex flex-col gap-1.5">
+                  <label className="text-sm font-semibold text-primary">
+                    Fan
+                  </label>
+                  <select
+                    value={courseSlug}
+                    onChange={(e) => setCourseSlug(e.target.value)}
+                    className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface"
+                  >
+                    {allowedCourses.map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-sm font-semibold text-primary">
+                    Modul raqami
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    required
+                    value={moduleNumber}
+                    onChange={(e) =>
+                      setModuleNumber(Math.max(1, Number(e.target.value) || 1))
+                    }
+                    className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface font-mono"
+                  />
+                </div>
               </div>
+
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-semibold text-primary">
-                  Modul raqami
+                  Dars sarlavhasi
                 </label>
                 <input
-                  type="number"
-                  min={1}
-                  max={99}
+                  type="text"
                   required
-                  value={moduleNumber}
-                  onChange={(e) =>
-                    setModuleNumber(Math.max(1, Number(e.target.value) || 1))
-                  }
-                  className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface font-mono"
+                  value={lessonTitle}
+                  onChange={(e) => setLessonTitle(e.target.value)}
+                  placeholder="Masalan: 1.1. Kvadrat tenglamalar tahlili"
+                  className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface"
                 />
               </div>
-            </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-semibold text-primary">
-                Dars sarlavhasi
-              </label>
-              <input
-                type="text"
-                required
-                value={lessonTitle}
-                onChange={(e) => setLessonTitle(e.target.value)}
-                placeholder="Masalan: 1.3. Kvadrat tenglamalar tahlili"
-                className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface"
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-semibold text-primary">
+                  Video havolasi (YouTube / youtu.be / Vimeo)
+                </label>
+                <input
+                  type="url"
+                  value={videoUrl}
+                  onChange={(e) => setVideoUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface"
+                />
+              </div>
+
+              <MaterialUploader
+                courseSlug={courseSlug}
+                materials={materials}
+                onChange={setMaterials}
               />
-            </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-semibold text-primary">
-                Video havolasi (YouTube / youtu.be / Vimeo)
-              </label>
-              <input
-                type="url"
-                value={videoUrl}
-                onChange={(e) => setVideoUrl(e.target.value)}
-                placeholder="https://www.youtube.com/watch?v=..."
-                className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface"
-              />
-            </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-semibold text-primary">
+                  Dars tavsifi (ixtiyoriy)
+                </label>
+                <textarea
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Bu darsda o'quvchi nimalarni o'rganadi..."
+                  className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface"
+                />
+              </div>
 
-            <MaterialUploader
-              courseSlug={courseSlug}
-              materials={materials}
-              onChange={setMaterials}
-            />
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-semibold text-primary">
+                  Uy vazifasi topshirig&apos;i (ixtiyoriy)
+                </label>
+                <textarea
+                  rows={2}
+                  value={homeworkPrompt}
+                  onChange={(e) => setHomeworkPrompt(e.target.value)}
+                  placeholder="Masalan: Yuklangan fayldagi 1–10-misollarni ishlab javobini yozing..."
+                  className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface"
+                />
+              </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-semibold text-primary">
-                Dars tavsifi (ixtiyoriy)
-              </label>
-              <textarea
-                rows={2}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Bu darsda o'quvchi nimalarni o'rganadi..."
-                className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface"
-              />
-            </div>
+              <button
+                type="submit"
+                disabled={saving}
+                className="py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold transition-colors cursor-pointer"
+              >
+                {saving ? "Bazaga saqlanmoqda..." : "Darsni saytga qo'shish"}
+              </button>
+            </form>
+          </section>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-semibold text-primary">
-                Uy vazifasi topshirig&apos;i (ixtiyoriy)
-              </label>
-              <textarea
-                rows={2}
-                value={homeworkPrompt}
-                onChange={(e) => setHomeworkPrompt(e.target.value)}
-                placeholder="Masalan: Yuklangan Word fayldagi 1–10-misollarni ishlab javobini yozing..."
-                className="px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface"
-              />
-            </div>
+          <section className="lg:col-span-6 bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
+            <h2 className="font-display text-xl font-bold text-primary">
+              Yuklangan darslar ({lessons.length})
+            </h2>
 
-            <button
-              type="submit"
-              disabled={saving}
-              className="py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold transition-colors cursor-pointer"
-            >
-              {saving ? "Bazaga saqlanmoqda..." : "Darsni bazaga qo'shish"}
-            </button>
-          </form>
-        </section>
+            {lessons.length === 0 ? (
+              <p className="text-sm text-on-surface-variant">
+                Hali dars qo&apos;shilmagan. Chap tomondan birinchi darsingizni
+                qo&apos;shing!
+              </p>
+            ) : (
+              <div className="flex flex-col gap-3 max-h-[540px] overflow-y-auto">
+                {lessons.map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-4 rounded-xl bg-surface-low border border-outline-variant space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-secondary">
+                        {getCourseName(item.course_slug)} • {item.module_number}
+                        -modul
+                      </span>
+                      <div className="flex items-center gap-3">
+                        <Link
+                          href={`/darslar/${item.course_slug}?dars=db-${item.id}`}
+                          className="text-xs font-semibold text-primary hover:text-secondary"
+                        >
+                          Ochish →
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteLesson(item.id)}
+                          className="text-xs font-semibold text-error hover:underline cursor-pointer"
+                        >
+                          O&apos;chirish
+                        </button>
+                      </div>
+                    </div>
+                    <p className="font-display font-bold text-sm text-primary">
+                      {item.title}
+                    </p>
+                    {parseLessonMaterials(item.materials, item.pdf_url).length >
+                      0 && (
+                      <p className="text-xs text-secondary font-medium">
+                        📎{" "}
+                        {
+                          parseLessonMaterials(item.materials, item.pdf_url)
+                            .length
+                        }{" "}
+                        ta fayl biriktirilgan
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
-        {/* Added Lessons List */}
-        <section className="lg:col-span-6 bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
+      {/* TAB 2: HOMEWORK GRADING */}
+      {activeTab === "vazifalar" && (
+        <section className="bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
           <h2 className="font-display text-xl font-bold text-primary">
-            Bazadagi video darslar ({lessons.length})
+            O&apos;quvchilar topshirgan uy vazifalari ({homeworks.length})
           </h2>
 
-          {lessons.length === 0 ? (
+          {homeworks.length === 0 ? (
             <p className="text-sm text-on-surface-variant">
-              Hali Supabase bazasiga yangi video dars qo&apos;shilmagan. Chap
-              tomondan birinchi YouTube darsingizni qo&apos;shib sinab ko&apos;ring!
+              Hali uy vazifasi topshirilmagan. O&apos;quvchilar Dars xonasidan
+              vazifa yuborganida shu yerda chiqadi.
             </p>
           ) : (
-            <div className="flex flex-col gap-3 max-h-[360px] overflow-y-auto">
-              {lessons.map((item) => (
-                <div
-                  key={item.id}
-                  className="p-4 rounded-xl bg-surface-low border border-outline-variant space-y-1"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-secondary">
-                      {getCourseName(item.course_slug)} • {item.module_number}
-                      -modul
-                    </span>
-                    <Link
-                      href={`/darslar/${item.course_slug}`}
-                      className="text-xs font-semibold text-primary hover:text-secondary"
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {homeworks.map((hw) => {
+                const isChecked = hw.status === "checked";
+                return (
+                  <div
+                    key={hw.id}
+                    className="p-4 rounded-xl bg-surface-low border border-outline-variant flex flex-col gap-3"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <strong className="text-primary text-sm">
+                        {hw.student_name}
+                      </strong>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full font-semibold ${
+                          isChecked
+                            ? "bg-success-container text-success"
+                            : "bg-warning-container text-warning"
+                        }`}
+                      >
+                        {isChecked
+                          ? `✓ Tekshirildi (${hw.score || "Baho bor"})`
+                          : "Tekshirilmagan"}
+                      </span>
+                    </div>
+
+                    <p className="text-xs font-semibold text-secondary">
+                      {getCourseName(hw.course_slug)} • {hw.lesson_title}
+                    </p>
+
+                    <div className="text-sm text-on-surface bg-surface-lowest p-3 rounded-lg border border-outline-variant whitespace-pre-line">
+                      {hw.answer_text}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                      <input
+                        type="text"
+                        value={gradeScores[hw.id] ?? ""}
+                        onChange={(e) =>
+                          setGradeScores((prev) => ({
+                            ...prev,
+                            [hw.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="Baho (masalan: 5 / 5)"
+                        className="px-3 py-2 rounded-lg border border-outline-variant bg-surface-lowest text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={gradeFeedbacks[hw.id] ?? ""}
+                        onChange={(e) =>
+                          setGradeFeedbacks((prev) => ({
+                            ...prev,
+                            [hw.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="O'qituvchi izohi (masalan: Barakalla!)"
+                        className="sm:col-span-2 px-3 py-2 rounded-lg border border-outline-variant bg-surface-lowest text-xs"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={savingGradeId === hw.id}
+                      onClick={() => handleGradeHomework(hw)}
+                      className="px-4 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-xs font-semibold cursor-pointer self-start transition-colors"
                     >
-                      Ochish →
-                    </Link>
+                      {savingGradeId === hw.id
+                        ? "Saqlanmoqda..."
+                        : isChecked
+                        ? "Baho va izohni yangilash"
+                        : "✓ Tekshirildi deb saqlash"}
+                    </button>
                   </div>
-                  <p className="font-display font-bold text-sm text-primary">
-                    {item.title}
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB 3: LESSON COMMENTS / Q&A */}
+      {activeTab === "izohlar" && (
+        <section className="bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
+          <h2 className="font-display text-xl font-bold text-primary">
+            Dars izohlarida berilgan savollar ({comments.length})
+          </h2>
+
+          {comments.length === 0 ? (
+            <p className="text-sm text-on-surface-variant">
+              Hali savol yozilmagan. O&apos;quvchilar Dars xonasidagi{" "}
+              <strong>Savol-javob</strong> bo&apos;limida savol berganida shu
+              yerda chiqadi.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {comments.map((c) => (
+                <div
+                  key={c.id}
+                  className="p-4 rounded-xl bg-surface-low border border-outline-variant flex flex-col gap-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <strong className="text-primary text-sm">
+                        {c.student_name}
+                      </strong>
+                      <span className="text-secondary font-semibold">
+                        {getCourseName(c.course_slug)} • {c.lesson_title}
+                      </span>
+                    </div>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full font-semibold ${
+                        c.teacher_reply
+                          ? "bg-success-container text-success"
+                          : "bg-warning-container text-warning"
+                      }`}
+                    >
+                      {c.teacher_reply ? "✓ Javob berilgan" : "Javob kutmoqda"}
+                    </span>
+                  </div>
+
+                  <p className="text-sm text-on-surface bg-surface-lowest p-3 rounded-lg border border-outline-variant whitespace-pre-line">
+                    {c.question_text}
                   </p>
-                  {parseLessonMaterials(item.materials, item.pdf_url).length >
-                    0 && (
-                    <p className="text-xs text-secondary font-medium">
-                      📎{" "}
-                      {parseLessonMaterials(item.materials, item.pdf_url).length}{" "}
-                      ta fayl biriktirilgan
-                    </p>
-                  )}
-                  {item.video_url && (
-                    <p className="text-xs text-on-surface-variant truncate">
-                      Video: {item.video_url}
-                    </p>
-                  )}
+
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={replyDrafts[c.id] ?? ""}
+                      onChange={(e) =>
+                        setReplyDrafts((prev) => ({
+                          ...prev,
+                          [c.id]: e.target.value,
+                        }))
+                      }
+                      placeholder="O'quvchining savoliga javobingizni yozing..."
+                      className="flex-1 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-lowest text-sm"
+                    />
+                    <button
+                      type="button"
+                      disabled={savingReplyId === c.id}
+                      onClick={() => handleReplyComment(c)}
+                      className="px-4 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-xs font-semibold cursor-pointer shrink-0 transition-colors"
+                    >
+                      {savingReplyId === c.id
+                        ? "Yuborilmoqda..."
+                        : c.teacher_reply
+                        ? "Javobni yangilash"
+                        : "Javob yuborish"}
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
           )}
         </section>
-      </div>
-
-      {/* Student Homework Submissions */}
-      <section className="bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
-        <h2 className="font-display text-xl font-bold text-primary">
-          O&apos;quvchilar topshirgan uy vazifalari ({homeworks.length})
-        </h2>
-        {homeworks.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">
-            Hali uy vazifasi topshirilmagan. O&apos;quvchilar Dars xonasidan
-            vazifa topshirganida shu yerda ko&apos;rinadi.
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {homeworks.map((hw) => (
-              <div
-                key={hw.id}
-                className="p-4 rounded-xl bg-surface-low border border-outline-variant space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <strong className="text-primary">{hw.student_name}</strong>
-                  <span className="text-secondary font-semibold">
-                    {getCourseName(hw.course_slug)}
-                  </span>
-                </div>
-                <p className="text-xs font-semibold text-on-surface-variant">
-                  {hw.lesson_title}
-                </p>
-                <p className="text-sm text-on-surface bg-surface-lowest p-3 rounded-lg border border-outline-variant">
-                  {hw.answer_text}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      )}
     </main>
   );
 }
