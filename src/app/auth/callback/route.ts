@@ -1,23 +1,39 @@
-import { NextResponse } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const nextParam = searchParams.get("next") || "/kabinet";
 
-  // Xavfsizlik: faqat sayt ichidagi nisbiy manzilga yo'naltirish
   const safeNext =
     nextParam.startsWith("/") && !nextParam.startsWith("//")
       ? nextParam
       : "/kabinet";
 
-  if (code) {
-    const supabase = await createServerSupabaseClient();
-    if (supabase) {
-      await supabase.auth.exchangeCodeForSession(code);
-    }
+  const redirectResponse = NextResponse.redirect(`${origin}${safeNext}`);
+
+  if (code && isSupabaseConfigured()) {
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll();
+          },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value, options }) => {
+              redirectResponse.cookies.set(name, value, options);
+            });
+          },
+        },
+      }
+    );
+
+    await supabase.auth.exchangeCodeForSession(code);
   }
 
-  return NextResponse.redirect(`${origin}${safeNext}`);
+  return redirectResponse;
 }
