@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 const navItems = [
   { label: "Bosh sahifa", href: "/" },
   { label: "Fanlar", href: "/fanlar" },
+  { label: "Reyting", href: "/reyting" },
   { label: "Imtihonlar", href: "/imtihonlar" },
   { label: "AI Repetitor", href: "/ai-yordamchi" },
   { label: "Sertifikat", href: "/sertifikat" },

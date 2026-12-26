@@ -13,6 +13,7 @@ import {
   type LessonMaterial,
 } from "@/lib/materials";
 import MaterialUploader from "@/components/MaterialUploader";
+import StaffLeaderboardManager from "@/components/StaffLeaderboardManager";
 
 interface TeacherLessonRow {
   id: string;
@@ -62,9 +63,9 @@ export default function TeacherDashboardClient() {
   const [userRole, setUserRole] = useState("student");
   const [assignedSlugs, setAssignedSlugs] = useState<string[]>([]);
 
-  const [activeTab, setActiveTab] = useState<"darslar" | "vazifalar" | "izohlar">(
-    "darslar"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "darslar" | "vazifalar" | "izohlar" | "reyting"
+  >("darslar");
 
   // Live courses list
   const [courses, setCourses] = useState<LiveCourse[]>(() =>
@@ -521,6 +522,18 @@ export default function TeacherDashboardClient() {
             </span>
           )}
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("reyting")}
+          className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+            activeTab === "reyting"
+              ? "bg-primary text-on-primary"
+              : "bg-surface-lowest border border-outline-variant text-primary hover:bg-surface-low"
+          }`}
+        >
+          Statistika va Top 100
+        </button>
       </div>
 
       {/* TAB 1: LESSONS */}
@@ -864,6 +877,15 @@ export default function TeacherDashboardClient() {
             </div>
           )}
         </section>
+      )}
+
+      {/* TAB 4: SUBJECT-SCOPED ANALYTICS & TOP 100 POINTS */}
+      {activeTab === "reyting" && (
+        <StaffLeaderboardManager
+          mode={userRole === "admin" ? "admin" : "teacher"}
+          courses={allowedCourses}
+          userId={userId}
+        />
       )}
     </main>
   );

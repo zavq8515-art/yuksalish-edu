@@ -19,6 +19,7 @@ import {
   type LessonMaterial,
 } from "@/lib/materials";
 import MaterialUploader from "@/components/MaterialUploader";
+import StaffLeaderboardManager from "@/components/StaffLeaderboardManager";
 
 interface PaymentRequestRow {
   id: string;
@@ -67,7 +68,7 @@ export default function AdminDashboardClient() {
   const [dbError, setDbError] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<
-    "cheklar" | "fanlar" | "narxlar" | "darslar" | "oqituvchilar"
+    "cheklar" | "statistika" | "fanlar" | "narxlar" | "darslar" | "oqituvchilar"
   >("cheklar");
   const [toast, setToast] = useState<string | null>(null);
 
@@ -785,6 +786,18 @@ export default function AdminDashboardClient() {
 
         <button
           type="button"
+          onClick={() => setActiveTab("statistika")}
+          className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+            activeTab === "statistika"
+              ? "bg-primary text-on-primary"
+              : "bg-surface-lowest border border-outline-variant text-primary hover:bg-surface-low"
+          }`}
+        >
+          Statistika va Top 100
+        </button>
+
+        <button
+          type="button"
           onClick={() => setActiveTab("fanlar")}
           className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
             activeTab === "fanlar"
@@ -935,6 +948,15 @@ export default function AdminDashboardClient() {
             </div>
           )}
         </section>
+      )}
+
+      {/* TAB: 100% PLATFORM ANALYTICS & TOP 100 LEADERBOARD */}
+      {activeTab === "statistika" && (
+        <StaffLeaderboardManager
+          mode="admin"
+          courses={courses}
+          userId={userId}
+        />
       )}
 
       {/* TAB: COURSES / SUBJECTS / PROFESSIONS CRUD */}
