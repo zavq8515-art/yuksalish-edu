@@ -105,12 +105,20 @@ export default function KirishPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="password"
-              className="text-sm font-semibold text-primary"
-            >
-              Parol
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="password"
+                className="text-sm font-semibold text-primary"
+              >
+                Parol
+              </label>
+              <Link
+                href="/parolni-tiklash"
+                className="text-xs font-semibold text-secondary hover:text-primary"
+              >
+                Parolni unutdingizmi?
+              </Link>
+            </div>
             <input
               id="password"
               type="password"
