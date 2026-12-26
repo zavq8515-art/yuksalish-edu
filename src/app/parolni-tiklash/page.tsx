@@ -23,7 +23,7 @@ export default function ParolniTiklashPage() {
 
     setLoading(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/yangi-parol`,
+      redirectTo: `${window.location.origin}/auth/callback?next=/yangi-parol`,
     });
     setLoading(false);
 

@@ -2,16 +2,54 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function YangiParolPage() {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [sessionReady, setSessionReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) {
+      setCheckingSession(false);
+      return;
+    }
+
+    async function prepareRecoverySession() {
+      // Agar havolada ?code=... bo'lsa, uni sessiyaga aylantiramiz
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
+      if (code) {
+        const { error } = await supabase!.auth.exchangeCodeForSession(code);
+        if (error) {
+          setErrorMsg(
+            "Tiklash havolasi eskirgan yoki ishlatilgan. Iltimos, qaytadan yangi havola so'rang."
+          );
+          setCheckingSession(false);
+          return;
+        }
+      }
+
+      const { data } = await supabase!.auth.getSession();
+      if (data.session) {
+        setSessionReady(true);
+      } else {
+        setErrorMsg(
+          "Tasdiqlangan sessiya topilmadi. Iltimos, pochtangizga kelgan eng oxirgi havolani bosing yoki yangidan so'rang."
+        );
+      }
+      setCheckingSession(false);
+    }
+
+    prepareRecoverySession();
+  }, []);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -38,14 +76,13 @@ export default function YangiParolPage() {
     setLoading(false);
 
     if (error) {
-      setErrorMsg(
-        "Parolni yangilashda xatolik (havola muddati tugagan bo'lishi mumkin): " +
-          error.message
-      );
+      setErrorMsg("Parolni yangilashda xatolik: " + error.message);
       return;
     }
 
-    setSuccessMsg("Parolingiz muvaffaqiyatli yangilandi! Kabinetga yo'naltirilmoqda...");
+    setSuccessMsg(
+      "Parolingiz muvaffaqiyatli yangilandi! Shaxsiy kabinetga yo'naltirilmoqda..."
+    );
     setTimeout(() => {
       router.push("/kabinet");
       router.refresh();
@@ -68,12 +105,24 @@ export default function YangiParolPage() {
           </p>
         </div>
 
+        {checkingSession && (
+          <div className="rounded-xl bg-surface-low p-4 text-sm text-on-surface-variant">
+            Tiklash havolasi tekshirilmoqda...
+          </div>
+        )}
+
         {errorMsg && (
           <div
             role="alert"
-            className="rounded-xl border border-error/30 bg-error-container p-4 text-sm text-error"
+            className="rounded-xl border border-error/30 bg-error-container p-4 text-sm text-error space-y-2"
           >
-            {errorMsg}
+            <p>{errorMsg}</p>
+            <Link
+              href="/parolni-tiklash"
+              className="inline-block text-xs font-semibold underline"
+            >
+              Yangi tiklash havolasi so&apos;rash →
+            </Link>
           </div>
         )}
 
@@ -86,55 +135,57 @@ export default function YangiParolPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="new-password"
-              className="text-sm font-semibold text-primary"
-            >
-              Yangi parol
-            </label>
-            <input
-              id="new-password"
-              type="password"
-              required
-              minLength={6}
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Kamida 6 ta belgi"
-              className="w-full px-4 py-3 rounded-lg border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20"
-            />
-          </div>
+        {!checkingSession && sessionReady && (
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="new-password"
+                className="text-sm font-semibold text-primary"
+              >
+                Yangi parol
+              </label>
+              <input
+                id="new-password"
+                type="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Kamida 6 ta belgi"
+                className="w-full px-4 py-3 rounded-lg border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20"
+              />
+            </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="confirm-password"
-              className="text-sm font-semibold text-primary"
-            >
-              Yangi parolni takrorlang
-            </label>
-            <input
-              id="confirm-password"
-              type="password"
-              required
-              minLength={6}
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Parolni qayta kiriting"
-              className="w-full px-4 py-3 rounded-lg border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20"
-            />
-          </div>
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="confirm-password"
+                className="text-sm font-semibold text-primary"
+              >
+                Yangi parolni takrorlang
+              </label>
+              <input
+                id="confirm-password"
+                type="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Parolni qayta kiriting"
+                className="w-full px-4 py-3 rounded-lg border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20"
+              />
+            </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="mt-1 w-full py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 transition-colors text-sm font-semibold cursor-pointer"
-          >
-            {loading ? "Saqlanmoqda..." : "Yangi parolni saqlash"}
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={loading}
+              className="mt-1 w-full py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 transition-colors text-sm font-semibold cursor-pointer"
+            >
+              {loading ? "Saqlanmoqda..." : "Yangi parolni saqlash"}
+            </button>
+          </form>
+        )}
 
         <p className="text-sm text-center text-on-surface-variant pt-2 border-t border-outline-variant">
           <Link
