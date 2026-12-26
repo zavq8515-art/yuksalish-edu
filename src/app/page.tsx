@@ -8,7 +8,11 @@ const audienceCategories = [
     description:
       "OTM kirish imtihonlariga majburiy va mutaxassislik fanlari bo'yicha 189.0 ballik simulyatorlar asosida tayyorgarlik.",
     cta: "Tayyorgarlikni boshlash",
-    badgeBg: "bg-secondary-container text-on-secondary-container",
+    spanClass: "md:col-span-3",
+    accentColor: "#6C5CE7",
+    accentBg: "rgba(108, 92, 231, 0.16)",
+    accentBorder: "rgba(108, 92, 231, 0.35)",
+    delayClass: "animate-reveal",
     icon: (
       <svg
         className="w-6 h-6"
@@ -36,7 +40,11 @@ const audienceCategories = [
     description:
       "Universitet fanlari, akademik topshiriqlar, kredit-modul testlari va chuqurlashtirilgan o'quv materiallari.",
     cta: "Fanlarni tanlash",
-    badgeBg: "bg-tertiary-container text-tertiary",
+    spanClass: "md:col-span-3",
+    accentColor: "#00D4C8",
+    accentBg: "rgba(0, 212, 200, 0.14)",
+    accentBorder: "rgba(0, 212, 200, 0.35)",
+    delayClass: "animate-reveal-delay-1",
     icon: (
       <svg
         className="w-6 h-6"
@@ -59,7 +67,11 @@ const audienceCategories = [
     description:
       "Attestatsiya va malaka toifasi imtihonlariga pedagogika, metodika va qonunchilik bo'yicha professional tayyorgarlik.",
     cta: "Attestatsiyaga o'tish",
-    badgeBg: "bg-primary-container text-on-primary-container",
+    spanClass: "md:col-span-2",
+    accentColor: "#FF6B5E",
+    accentBg: "rgba(255, 107, 94, 0.14)",
+    accentBorder: "rgba(255, 107, 94, 0.35)",
+    delayClass: "animate-reveal-delay-1",
     icon: (
       <svg
         className="w-6 h-6"
@@ -82,7 +94,11 @@ const audienceCategories = [
     description:
       "Fanlar kesimida A+, A, B+ darajali milliy sertifikat imtihonlari uchun to'liq simulyatsiya va xatolar tahlili.",
     cta: "Sertifikatga tayyorlanish",
-    badgeBg: "bg-success-container text-success",
+    spanClass: "md:col-span-2",
+    accentColor: "#34D399",
+    accentBg: "rgba(52, 211, 153, 0.14)",
+    accentBorder: "rgba(52, 211, 153, 0.35)",
+    delayClass: "animate-reveal-delay-2",
     icon: (
       <svg
         className="w-6 h-6"
@@ -106,7 +122,11 @@ const audienceCategories = [
     description:
       "5–11-sinf maktab dasturi, olimpiada tayyorgarligi, video darslar va kundalik bilimlarni mustahkamlash testlari.",
     cta: "Darslarni ko'rish",
-    badgeBg: "bg-warning-container text-warning",
+    spanClass: "md:col-span-2",
+    accentColor: "#FBBF24",
+    accentBg: "rgba(251, 191, 36, 0.14)",
+    accentBorder: "rgba(251, 191, 36, 0.35)",
+    delayClass: "animate-reveal-delay-3",
     icon: (
       <svg
         className="w-6 h-6"
@@ -130,10 +150,11 @@ const ecosystemHighlights = [
     title: "AI Repetitor va xatolar tahlili",
     description:
       "Har bir testdan so'ng sun'iy intellekt xatolaringiz sababini sodda tilda tushuntiradi va zaif mavzular bo'yicha shaxsiy mashqlar tuzadi.",
-    iconColor: "text-secondary",
+    accent: "#6C5CE7",
+    bg: "rgba(108, 92, 231, 0.15)",
     icon: (
       <svg
-        className="w-7 h-7"
+        className="w-6 h-6"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -151,10 +172,11 @@ const ecosystemHighlights = [
     title: "Haqiqiy imtihon muhiti",
     description:
       "UZBMB (DTM), Milliy sertifikat va Attestatsiya mezonlariga 100% mos vaqtli imtihon simulyatorlari va real natija tahlili.",
-    iconColor: "text-tertiary",
+    accent: "#00D4C8",
+    bg: "rgba(0, 212, 200, 0.15)",
     icon: (
       <svg
-        className="w-7 h-7"
+        className="w-6 h-6"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -172,10 +194,11 @@ const ecosystemHighlights = [
     title: "Mamlakatning eng kuchli ustozlari",
     description:
       "Imron Yuksalish platformasining tajribali, oliy toifali o'qituvchilari tomonidan tayyorlangan tizimli video darslar va PDF qo'llanmalar.",
-    iconColor: "text-primary",
+    accent: "#FF6B5E",
+    bg: "rgba(255, 107, 94, 0.15)",
     icon: (
       <svg
-        className="w-7 h-7"
+        className="w-6 h-6"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -197,51 +220,111 @@ const ecosystemHighlights = [
 ];
 
 const weeklyBars = [
-  { day: "Du", height: "h-5", color: "bg-secondary-container" },
-  { day: "Se", height: "h-7", color: "bg-secondary-container" },
-  { day: "Ch", height: "h-6", color: "bg-secondary-container" },
-  { day: "Pa", height: "h-9", color: "bg-secondary-container" },
-  { day: "Ju", height: "h-11", color: "bg-secondary" },
-  { day: "Sh", height: "h-12", color: "bg-cyan-accent" },
+  { day: "Du", height: "h-5", color: "bg-brand-primary/40" },
+  { day: "Se", height: "h-7", color: "bg-brand-primary/55" },
+  { day: "Ch", height: "h-6", color: "bg-brand-primary/45" },
+  { day: "Pa", height: "h-9", color: "bg-brand-primary/75" },
+  { day: "Ju", height: "h-11", color: "bg-brand-primary" },
+  { day: "Sh", height: "h-12", color: "bg-brand-secondary" },
 ];
 
 export default function Home() {
   return (
-    <main className="flex-1">
-      {/* HERO SECTION */}
-      <section className="bg-surface-lowest border-b border-outline-variant">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 flex flex-col gap-6">
-            <div className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-tertiary-container text-tertiary">
-              <span className="w-2 h-2 rounded-full bg-cyan-accent" />
-              <span className="text-xs font-semibold">
+    <main className="flex-1 overflow-x-clip">
+      {/* CINEMATIC HERO SECTION */}
+      <section className="relative border-b border-outline-variant overflow-hidden">
+        {/* Ambient Animated Gradient Glows */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -left-24 w-[420px] h-[420px] rounded-full blur-[110px] animate-glow-pulse"
+          style={{ backgroundColor: "rgba(108, 92, 231, 0.28)" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/3 -right-24 w-[380px] h-[380px] rounded-full blur-[110px] animate-glow-pulse"
+          style={{ backgroundColor: "rgba(0, 212, 200, 0.2)" }}
+        />
+
+        {/* Floating Geometric Shapes representing knowledge & modern professions */}
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none hidden lg:block absolute top-14 right-[44%] w-20 h-20 opacity-45 animate-float-slow"
+          viewBox="0 0 80 80"
+          fill="none"
+        >
+          <polygon
+            points="40,6 72,24 72,56 40,74 8,56 8,24"
+            stroke="#6C5CE7"
+            strokeWidth="1.5"
+          />
+          <polygon
+            points="40,18 60,30 60,50 40,62 20,50 20,30"
+            stroke="#00D4C8"
+            strokeWidth="1.2"
+          />
+          <circle cx="40" cy="40" r="4" fill="#FF6B5E" />
+        </svg>
+
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none hidden lg:block absolute bottom-16 left-[46%] w-16 h-16 opacity-40 animate-float-slower"
+          viewBox="0 0 64 64"
+          fill="none"
+        >
+          <circle
+            cx="32"
+            cy="32"
+            r="24"
+            stroke="#00D4C8"
+            strokeWidth="1.4"
+            strokeDasharray="5 5"
+          />
+          <path
+            d="M22 32l7 7 13-14"
+            stroke="#6C5CE7"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+          <div className="lg:col-span-6 flex flex-col gap-7 animate-reveal">
+            <div className="inline-flex items-center gap-2.5 self-start px-4 py-1.5 rounded-full bg-surface-lowest/90 border border-outline-variant">
+              <span className="w-2 h-2 rounded-full bg-brand-secondary shadow-[0_0_10px_#00D4C8]" />
+              <span className="text-xs font-semibold text-on-surface-variant tracking-wide">
                 Imron Yuksalish • Raqamli ta&apos;lim ekotizimi
               </span>
             </div>
 
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-primary tracking-tight leading-[1.15]">
-              Bilimingizni sinang. Maqsadingizga erishing.
+            <h1 className="font-display font-bold tracking-tight leading-[1.1] text-[clamp(2.15rem,4.6vw,3.75rem)] text-on-surface">
+              Bilimingizni sinang.{" "}
+              <span className="gradient-text-hero block mt-1">
+                Maqsadingizga erishing.
+              </span>
             </h1>
 
             <p className="text-base sm:text-lg text-on-surface-variant leading-relaxed max-w-prose">
               Abituriyentlar, talabalar, o&apos;qituvchilar va maktab
               o&apos;quvchilari uchun barcha fanlardan sifatli video darslar,
               interaktiv testlar va professional imtihonga tayyorgarlik —
-              barchasi <strong>imron-yuksalish.uz</strong> platformasida.
+              barchasi <strong className="text-on-surface">imron-yuksalish.uz</strong>{" "}
+              platformasida.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-1">
+            {/* Single unmistakable Coral CTA */}
+            <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link
                 href="/fanlar"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary transition-colors duration-150 text-sm font-semibold"
+                className="btn-coral inline-flex items-center justify-center gap-2.5 px-8 py-4 text-base"
               >
                 <span>Ta&apos;limni boshlash</span>
                 <svg
-                  className="w-4 h-4"
+                  className="w-5 h-5"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
-                  strokeWidth={2}
+                  strokeWidth={2.2}
                 >
                   <path
                     strokeLinecap="round"
@@ -252,21 +335,8 @@ export default function Home() {
               </Link>
               <Link
                 href="/fanlar"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg border border-outline-variant bg-surface-lowest text-primary hover:bg-surface-low transition-colors duration-150 text-sm font-semibold"
+                className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-[14px] border border-outline-variant bg-surface-lowest/70 text-on-surface hover:border-brand-secondary/50 hover:bg-surface-low transition-all duration-200 text-sm font-semibold"
               >
-                <svg
-                  className="w-4 h-4 text-secondary"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-                  />
-                </svg>
                 <span>Fanlarni ko&apos;rish</span>
               </Link>
             </div>
@@ -274,7 +344,7 @@ export default function Home() {
             <div className="pt-6 border-t border-outline-variant space-y-2">
               <div className="grid grid-cols-3 gap-4 sm:gap-6">
                 <div>
-                  <p className="font-mono text-xl sm:text-2xl font-semibold text-primary tabular-nums">
+                  <p className="font-display text-xl sm:text-2xl font-bold text-on-surface tabular-nums">
                     15 000+
                   </p>
                   <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
@@ -282,7 +352,7 @@ export default function Home() {
                   </p>
                 </div>
                 <div>
-                  <p className="font-mono text-xl sm:text-2xl font-semibold text-primary tabular-nums">
+                  <p className="font-display text-xl sm:text-2xl font-bold text-on-surface tabular-nums">
                     6 ta fan
                   </p>
                   <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
@@ -290,7 +360,7 @@ export default function Home() {
                   </p>
                 </div>
                 <div>
-                  <p className="font-mono text-xl sm:text-2xl font-semibold text-secondary tabular-nums">
+                  <p className="font-display text-xl sm:text-2xl font-bold text-brand-secondary tabular-nums">
                     94.2%
                   </p>
                   <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
@@ -305,10 +375,10 @@ export default function Home() {
             </div>
           </div>
 
-          {/* HERO VISUAL: Student learning on laptop + Dashboard & Exam Stats */}
-          <div className="lg:col-span-6">
-            <div className="bg-surface-low border border-outline-variant rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
-              <div className="relative rounded-xl overflow-hidden border border-outline-variant bg-surface-lowest">
+          {/* HERO VISUAL SHOWCASE */}
+          <div className="lg:col-span-6 animate-reveal-delay-2">
+            <div className="premium-card p-4 sm:p-6 flex flex-col gap-4 relative">
+              <div className="relative rounded-2xl overflow-hidden border border-outline-variant bg-surface">
                 <div className="relative w-full h-56 sm:h-64">
                   <Image
                     src="/images/hero_student_laptop.jpg"
@@ -317,10 +387,11 @@ export default function Home() {
                     className="object-cover"
                     priority
                   />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0B0D17]/80 via-transparent to-transparent" />
                 </div>
-                <div className="p-4 bg-primary text-on-primary flex items-center justify-between gap-4">
+                <div className="p-4 bg-surface-lowest/95 border-t border-outline-variant flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-primary-container flex items-center justify-center text-cyan-accent shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-brand-primary/20 border border-brand-primary/35 flex items-center justify-center text-brand-secondary shrink-0">
                       <svg
                         className="w-5 h-5"
                         fill="none"
@@ -336,32 +407,32 @@ export default function Home() {
                       </svg>
                     </div>
                     <div>
-                      <p className="text-xs font-semibold text-on-primary">
+                      <p className="text-xs font-semibold text-on-surface">
                         AI Repetitor tahlili (Namuna)
                       </p>
-                      <p className="text-xs text-on-primary-container mt-0.5">
+                      <p className="text-xs text-on-surface-variant mt-0.5">
                         Logarifmlar mavzusida aniqlik +14% oshdi
                       </p>
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container text-xs font-semibold shrink-0">
+                  <span className="px-3 py-1 rounded-full bg-tertiary-container text-brand-secondary text-xs font-semibold shrink-0">
                     Faol rejim
                   </span>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="bg-surface-lowest border border-outline-variant rounded-xl p-4 flex flex-col gap-3">
+                <div className="rounded-2xl bg-surface-low/90 border border-outline-variant p-4 flex flex-col gap-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-on-surface-variant">
                       DTM simulyator natijasi
                     </span>
-                    <span className="text-xs font-semibold text-secondary">
+                    <span className="text-xs font-semibold text-brand-secondary">
                       Tasdiqlangan
                     </span>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="font-mono text-2xl font-semibold text-primary tabular-nums">
+                    <span className="font-display text-2xl font-bold text-on-surface tabular-nums">
                       181.6
                     </span>
                     <span className="text-xs text-on-surface-variant tabular-nums">
@@ -370,18 +441,22 @@ export default function Home() {
                   </div>
                   <div className="w-full h-2 rounded-full bg-surface-container overflow-hidden">
                     <div
-                      className="h-full bg-secondary rounded-full"
-                      style={{ width: "96%" }}
+                      className="h-full rounded-full"
+                      style={{
+                        width: "96%",
+                        background:
+                          "linear-gradient(90deg, #6C5CE7 0%, #00D4C8 100%)",
+                      }}
                     />
                   </div>
                 </div>
 
-                <div className="bg-surface-lowest border border-outline-variant rounded-xl p-4 flex flex-col gap-3">
+                <div className="rounded-2xl bg-surface-low/90 border border-outline-variant p-4 flex flex-col gap-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-on-surface-variant">
                       Haftalik o&apos;zlashtirish
                     </span>
-                    <span className="text-xs font-semibold text-success bg-success-container px-2 py-0.5 rounded-full tabular-nums">
+                    <span className="text-xs font-semibold text-success bg-success-container px-2.5 py-0.5 rounded-full tabular-nums">
                       +18%
                     </span>
                   </div>
@@ -389,7 +464,7 @@ export default function Home() {
                     {weeklyBars.map((bar) => (
                       <div
                         key={bar.day}
-                        className={`flex-1 rounded-sm ${bar.height} ${bar.color}`}
+                        className={`flex-1 rounded-md ${bar.height} ${bar.color}`}
                       />
                     ))}
                   </div>
@@ -405,24 +480,27 @@ export default function Home() {
         </div>
       </section>
 
-      {/* FIVE AUDIENCE CATEGORY CARDS */}
+      {/* ASYMMETRIC BENTO GRID: FIVE AUDIENCE CATEGORIES */}
       <section
         id="yonalishlar"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-24"
       >
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
           <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-primary">
+            <span className="inline-block text-xs font-semibold tracking-wider uppercase text-brand-secondary mb-2">
+              Ta&apos;lim yo&apos;nalishlari
+            </span>
+            <h2 className="font-display text-[clamp(1.75rem,3.2vw,2.5rem)] font-bold text-on-surface leading-tight">
               Kimlar uchun mo&apos;ljallangan?
             </h2>
-            <p className="text-base text-on-surface-variant mt-2 max-w-2xl">
+            <p className="text-base sm:text-lg text-on-surface-variant mt-3 max-w-2xl">
               Har bir ta&apos;lim bosqichi va rasmiy imtihon turi uchun alohida
               metodika, video darslar va baholash tizimi.
             </p>
           </div>
           <Link
             href="/#ekotizim"
-            className="text-sm font-semibold text-secondary hover:text-primary inline-flex items-center gap-1 transition-colors"
+            className="text-sm font-semibold text-brand-secondary hover:text-on-surface inline-flex items-center gap-1.5 transition-colors"
           >
             <span>Barcha imkoniyatlarni ko&apos;rish</span>
             <svg
@@ -441,30 +519,35 @@ export default function Home() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-6 gap-6 items-stretch">
           {audienceCategories.map((category) => (
             <article
               key={category.id}
-              className="bg-surface-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between gap-5 hover:border-secondary transition-colors duration-150"
+              className={`premium-card premium-card-hover p-7 flex flex-col justify-between gap-6 ${category.spanClass} ${category.delayClass}`}
             >
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-5">
                 <div
-                  className={`w-12 h-12 rounded-xl flex items-center justify-center ${category.badgeBg}`}
+                  className="w-13 h-13 rounded-2xl flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: category.accentBg,
+                    border: `1px solid ${category.accentBorder}`,
+                    color: category.accentColor,
+                  }}
                 >
                   {category.icon}
                 </div>
                 <div>
-                  <h3 className="font-display text-xl font-bold text-primary">
+                  <h3 className="font-display text-xl font-bold text-on-surface">
                     {category.title}
                   </h3>
-                  <p className="text-sm text-on-surface-variant leading-relaxed mt-2">
+                  <p className="text-base text-on-surface-variant leading-relaxed mt-2.5">
                     {category.description}
                   </p>
                 </div>
               </div>
               <Link
-                href="/#boshlash"
-                className="inline-flex items-center justify-between w-full px-4 py-2.5 rounded-lg bg-surface-low text-primary hover:bg-secondary hover:text-on-secondary transition-colors duration-150 text-sm font-semibold"
+                href="/fanlar"
+                className="inline-flex items-center justify-between w-full px-4 py-3 rounded-xl bg-surface-low border border-outline-variant text-on-surface hover:border-brand-primary/50 hover:bg-brand-primary/20 transition-all duration-200 text-sm font-semibold"
               >
                 <span>{category.cta}</span>
                 <svg
@@ -473,6 +556,7 @@ export default function Home() {
                   viewBox="0 0 24 24"
                   stroke="currentColor"
                   strokeWidth={2}
+                  style={{ color: category.accentColor }}
                 >
                   <path
                     strokeLinecap="round"
@@ -489,14 +573,17 @@ export default function Home() {
       {/* ECOSYSTEM HIGHLIGHTS */}
       <section
         id="ekotizim"
-        className="bg-surface-low border-t border-outline-variant"
+        className="border-t border-outline-variant bg-surface-lowest/35"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16">
-          <div className="mb-8">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-primary">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-24">
+          <div className="mb-10">
+            <span className="inline-block text-xs font-semibold tracking-wider uppercase text-brand-primary mb-2">
+              Ekotizim afzalliklari
+            </span>
+            <h2 className="font-display text-[clamp(1.75rem,3.2vw,2.5rem)] font-bold text-on-surface leading-tight">
               Nega aynan Imron Yuksalish?
             </h2>
-            <p className="text-base text-on-surface-variant mt-2">
+            <p className="text-base sm:text-lg text-on-surface-variant mt-3">
               Zamonaviy texnologiya va kuchli pedagogik tajriba uyg&apos;unligi.
             </p>
           </div>
@@ -504,13 +591,18 @@ export default function Home() {
             {ecosystemHighlights.map((item) => (
               <div
                 key={item.title}
-                className="bg-surface-lowest border border-outline-variant rounded-xl p-6 flex flex-col gap-3"
+                className="premium-card premium-card-hover p-7 flex flex-col gap-4"
               >
-                <div className={item.iconColor}>{item.icon}</div>
-                <h3 className="font-display text-lg font-bold text-primary">
+                <div
+                  className="w-12 h-12 rounded-2xl flex items-center justify-center"
+                  style={{ backgroundColor: item.bg, color: item.accent }}
+                >
+                  {item.icon}
+                </div>
+                <h3 className="font-display text-lg font-bold text-on-surface">
                   {item.title}
                 </h3>
-                <p className="text-sm text-on-surface-variant leading-relaxed">
+                <p className="text-base text-on-surface-variant leading-relaxed">
                   {item.description}
                 </p>
               </div>
@@ -520,30 +612,27 @@ export default function Home() {
       </section>
 
       {/* CALL TO ACTION */}
-      <section
-        id="boshlash"
-        className="bg-surface-lowest border-t border-outline-variant"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-          <div className="bg-primary text-on-primary rounded-2xl p-8 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-2xl">
-              <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-primary-container text-cyan-accent">
+      <section id="boshlash" className="border-t border-outline-variant">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
+          <div className="cinema-banner p-8 sm:p-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+            <div className="space-y-3 max-w-2xl">
+              <span className="inline-block text-xs font-semibold px-3.5 py-1 rounded-full bg-tertiary-container text-brand-secondary">
                 imron-yuksalish.uz
               </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold">
+              <h2 className="font-display text-[clamp(1.6rem,3vw,2.4rem)] font-bold text-on-surface leading-tight">
                 Bugunoq bilimingizni sinab ko&apos;ring
               </h2>
-              <p className="text-sm sm:text-base text-on-primary-container">
-                Keyingi bosqichda Fanlar katalogi, qidiruv tizimi va kurs
-                sahifalarini ishga tushiramiz.
+              <p className="text-base text-on-surface-variant leading-relaxed">
+                Fanlar katalogi, Top 100 reyting va zamonaviy kurs sahifalari
+                bilan o&apos;qishni hoziroq boshlang.
               </p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
               <Link
-                href="/#yonalishlar"
-                className="px-6 py-3 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue transition-colors text-sm font-semibold"
+                href="/fanlar"
+                className="btn-coral inline-flex items-center justify-center px-7 py-3.5 text-sm sm:text-base"
               >
-                Yo&apos;nalishlarni ko&apos;rish
+                Yo&apos;nalishlarni ko&apos;rish →
               </Link>
             </div>
           </div>

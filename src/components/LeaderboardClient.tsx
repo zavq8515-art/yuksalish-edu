@@ -106,26 +106,27 @@ export default function LeaderboardClient() {
   return (
     <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col gap-8">
       {/* HERO HEADER */}
-      <section className="bg-primary text-on-primary rounded-2xl p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 border border-primary-container">
-        <div className="space-y-2.5 max-w-2xl">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-container text-cyan-accent text-xs font-semibold">
+      <section className="cinema-banner p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 animate-reveal">
+        <div className="space-y-3 max-w-2xl">
+          <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-tertiary-container text-brand-secondary text-xs font-semibold">
             🏆 IMRON YUKSALISH • TOP 100 AKADEMIYA REYTINGI
           </span>
-          <h1 className="font-display text-2xl sm:text-4xl font-bold leading-tight">
-            Eng faol o&apos;quvchilar — Top 100
+          <h1 className="font-display text-[clamp(1.75rem,3.6vw,2.75rem)] font-bold text-on-surface leading-tight">
+            Eng faol o&apos;quvchilar —{" "}
+            <span className="gradient-text-hero">Top 100</span>
           </h1>
-          <p className="text-sm sm:text-base text-on-primary-container leading-relaxed">
+          <p className="text-sm sm:text-base text-on-surface-variant leading-relaxed">
             Har bir tugatilgan video dars (+10 ball), topshirilgan uy vazifasi
             (+20/+30 ball), imtihon natijalari va ustoz baholari avtomatik
             hisoblanib, real vaqtda Top 100 jadvali shakllanadi.
           </p>
         </div>
 
-        <div className="bg-primary-container/70 border border-outline-variant/20 rounded-xl p-4 sm:p-5 min-w-[230px] space-y-2">
-          <p className="text-xs font-semibold text-on-primary-container">
+        <div className="bg-surface-lowest/80 border border-outline-variant rounded-2xl p-4 sm:p-5 min-w-[240px] space-y-2">
+          <p className="text-xs font-semibold text-brand-secondary">
             Ballar qanday yig&apos;iladi?
           </p>
-          <ul className="text-xs text-on-primary space-y-1.5">
+          <ul className="text-xs text-on-surface-variant space-y-1.5">
             <li>• Tugatilgan dars: +10 ball</li>
             <li>• Uy vazifasi: +20 ball (tekshirilsa +30)</li>
             <li>• Imtihon natijasi: haqiqiy ball</li>
@@ -154,8 +155,8 @@ export default function LeaderboardClient() {
             onClick={() => setSelectedSlug("all")}
             className={
               selectedSlug === "all"
-                ? "px-4 py-2 rounded-xl bg-primary text-on-primary text-sm font-semibold cursor-pointer transition-colors"
-                : "px-4 py-2 rounded-xl bg-surface-low text-on-surface-variant hover:text-primary text-sm font-semibold cursor-pointer transition-colors"
+                ? "px-4 py-2 rounded-xl bg-brand-primary text-on-surface text-sm font-semibold cursor-pointer transition-colors"
+                : "px-4 py-2 rounded-xl bg-surface-low text-on-surface-variant hover:text-on-surface text-sm font-semibold cursor-pointer transition-colors"
             }
           >
             Barcha yo&apos;nalishlar
@@ -194,15 +195,15 @@ export default function LeaderboardClient() {
                 key={item.user_id}
                 className={
                   isFirst
-                    ? "bg-primary text-on-primary rounded-2xl p-6 border-2 border-secondary flex flex-col gap-4"
-                    : "bg-surface-lowest text-on-surface rounded-2xl p-6 border border-outline-variant flex flex-col gap-4"
+                    ? "cinema-banner p-6 border-brand-primary/60 flex flex-col gap-4 shadow-[0_0_32px_-10px_rgba(108,92,231,0.5)]"
+                    : "premium-card premium-card-hover p-6 flex flex-col gap-4"
                 }
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
                     className={
                       isFirst
-                        ? "px-3 py-1 rounded-full bg-secondary text-on-secondary text-xs font-bold"
+                        ? "px-3 py-1 rounded-full bg-cta text-on-cta text-xs font-bold"
                         : "px-3 py-1 rounded-full bg-warning-container text-warning text-xs font-bold"
                     }
                   >
@@ -211,8 +212,8 @@ export default function LeaderboardClient() {
                   <span
                     className={
                       isFirst
-                        ? "font-mono text-xl font-bold text-cyan-accent tabular-nums"
-                        : "font-mono text-xl font-bold text-secondary tabular-nums"
+                        ? "font-display text-xl font-bold text-brand-secondary tabular-nums"
+                        : "font-display text-xl font-bold text-on-surface tabular-nums"
                     }
                   >
                     {item.total_points} ball
@@ -223,78 +224,42 @@ export default function LeaderboardClient() {
                   <div
                     className={
                       isFirst
-                        ? "w-12 h-12 rounded-full bg-primary-container text-cyan-accent flex items-center justify-center font-display font-bold text-base shrink-0"
+                        ? "w-12 h-12 rounded-full bg-brand-primary/25 border border-brand-primary/50 text-brand-secondary flex items-center justify-center font-display font-bold text-base shrink-0"
                         : "w-12 h-12 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-display font-bold text-base shrink-0"
                     }
                   >
                     {getInitials(item.student_name)}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-display font-bold text-lg truncate">
+                    <h3 className="font-display font-bold text-lg text-on-surface truncate">
                       {item.student_name}
                     </h3>
-                    <p
-                      className={
-                        isFirst
-                          ? "text-xs text-on-primary-container"
-                          : "text-xs text-on-surface-variant"
-                      }
-                    >
+                    <p className="text-xs text-on-surface-variant">
                       {selectedCourseName}
                     </p>
                   </div>
                 </div>
 
-                <div
-                  className={
-                    isFirst
-                      ? "grid grid-cols-3 gap-2 pt-3 border-t border-primary-container text-center text-xs"
-                      : "grid grid-cols-3 gap-2 pt-3 border-t border-outline-variant text-center text-xs"
-                  }
-                >
+                <div className="grid grid-cols-3 gap-2 pt-3 border-t border-outline-variant text-center text-xs">
                   <div>
-                    <p className="font-mono font-bold text-sm tabular-nums">
+                    <p className="font-mono font-bold text-sm text-on-surface tabular-nums">
                       {item.lessons_done}
                     </p>
-                    <p
-                      className={
-                        isFirst
-                          ? "text-on-primary-container"
-                          : "text-on-surface-variant"
-                      }
-                    >
-                      Dars
-                    </p>
+                    <p className="text-on-surface-variant">Dars</p>
                   </div>
                   <div>
-                    <p className="font-mono font-bold text-sm tabular-nums">
+                    <p className="font-mono font-bold text-sm text-on-surface tabular-nums">
                       {item.homeworks_done}
                     </p>
-                    <p
-                      className={
-                        isFirst
-                          ? "text-on-primary-container"
-                          : "text-on-surface-variant"
-                      }
-                    >
-                      Vazifa
-                    </p>
+                    <p className="text-on-surface-variant">Vazifa</p>
                   </div>
                   <div>
-                    <p className="font-mono font-bold text-sm tabular-nums">
+                    <p className="font-mono font-bold text-sm text-brand-secondary tabular-nums">
                       {item.teacher_points >= 0
                         ? `+${item.teacher_points}`
                         : item.teacher_points}
                     </p>
-                    <p
-                      className={
-                        isFirst
-                          ? "text-on-primary-container"
-                          : "text-on-surface-variant"
-                      }
-                    >
-                      Ustoz bali
-                    </p>
+                    <p className="text-on-surface-variant">Ustoz bali</p>
                   </div>
                 </div>
               </article>
@@ -337,7 +302,7 @@ export default function LeaderboardClient() {
               href={
                 selectedSlug === "all" ? "/fanlar" : `/darslar/${selectedSlug}`
               }
-              className="inline-flex px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-sm font-semibold transition-colors"
+              className="inline-flex px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue text-sm font-semibold transition-colors"
             >
               Darslarni boshlash →
             </Link>

@@ -147,7 +147,7 @@ export default function CourseDetailLiveClient({
           </p>
           <Link
             href="/fanlar"
-            className="inline-flex px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-sm font-semibold"
+            className="inline-flex px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue text-sm font-semibold"
           >
             Barcha fanlar va kurslarga qaytish
           </Link>
@@ -171,73 +171,73 @@ export default function CourseDetailLiveClient({
   return (
     <main className="flex-1">
       {/* COURSE HERO BANNER */}
-      <section className="bg-primary text-on-primary border-b border-primary-container">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <section className="relative border-b border-outline-variant bg-surface-lowest/40 overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-8 flex flex-col gap-5">
             {/* Breadcrumb */}
             <nav
               aria-label="Sahifa yo'li"
-              className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold text-on-primary-container"
+              className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-on-surface-variant"
             >
-              <Link href="/" className="hover:text-on-primary transition-colors">
+              <Link href="/" className="hover:text-brand-secondary transition-colors">
                 Bosh sahifa
               </Link>
               <span>/</span>
               <Link
                 href="/fanlar"
-                className="hover:text-on-primary transition-colors"
+                className="hover:text-brand-secondary transition-colors"
               >
                 Fanlar katalogi
               </Link>
               <span>/</span>
               <span>{course.category}</span>
               <span>/</span>
-              <span className="text-on-primary">{course.name}</span>
+              <span className="text-on-surface">{course.name}</span>
             </nav>
 
             <div className="flex flex-wrap gap-2">
-              <span className="px-3 py-1 rounded-full bg-primary-container text-cyan-accent text-xs font-semibold">
+              <span className="px-3.5 py-1 rounded-full bg-tertiary-container text-brand-secondary text-xs font-semibold">
                 {course.examType}
               </span>
-              <span className="px-3 py-1 rounded-full bg-primary-container text-on-primary-container text-xs font-semibold">
+              <span className="px-3.5 py-1 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold">
                 Daraja: {course.level}
               </span>
             </div>
 
-            <h1 className="font-display text-2xl sm:text-4xl font-bold text-on-primary leading-tight">
+            <h1 className="font-display text-[clamp(1.75rem,3.6vw,2.75rem)] font-bold text-on-surface leading-tight">
               {course.title}
             </h1>
 
-            <p className="text-base sm:text-lg text-on-primary-container leading-relaxed max-w-prose">
+            <p className="text-base sm:text-lg text-on-surface-variant leading-relaxed max-w-prose">
               {course.fullDesc}
             </p>
           </div>
 
           {/* ENROLLMENT SIDEBAR CARD */}
-          <aside className="lg:col-span-4 bg-surface-lowest text-on-surface border border-outline-variant rounded-2xl p-6 flex flex-col gap-5">
+          <aside className="lg:col-span-4 premium-card p-6 sm:p-7 flex flex-col gap-5">
             <div className="flex items-baseline justify-between gap-2">
               <div>
                 <span className="text-xs font-semibold text-on-surface-variant">
                   Kurs narxi
                 </span>
-                <p className="font-display text-2xl sm:text-3xl font-bold text-primary tabular-nums mt-0.5">
+                <p className="font-display text-2xl sm:text-3xl font-bold text-on-surface tabular-nums mt-1">
                   {livePrice}
                 </p>
               </div>
-              <span className="px-2.5 py-1 rounded-full bg-success-container text-success text-xs font-semibold">
+              <span className="px-3 py-1 rounded-full bg-success-container text-success text-xs font-semibold">
                 To&apos;liq kirish
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3 py-4 border-y border-outline-variant text-center">
               <div>
-                <p className="font-mono text-base font-semibold text-primary tabular-nums">
+                <p className="font-display text-lg font-bold text-on-surface tabular-nums">
                   {loading ? "..." : `${moduleGroups.length} ta`}
                 </p>
                 <p className="text-xs text-on-surface-variant">Modul</p>
               </div>
               <div>
-                <p className="font-mono text-base font-semibold text-primary tabular-nums">
+                <p className="font-display text-lg font-bold text-brand-secondary tabular-nums">
                   {loading ? "..." : `${lessons.length} ta`}
                 </p>
                 <p className="text-xs text-on-surface-variant">Dars</p>
@@ -246,7 +246,7 @@ export default function CourseDetailLiveClient({
 
             <Link
               href={`/darslar/${course.slug}`}
-              className="inline-flex items-center justify-center gap-2 w-full px-5 py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary transition-colors duration-150 text-sm font-semibold"
+              className="btn-coral inline-flex items-center justify-center gap-2 w-full px-5 py-3.5 text-sm sm:text-base"
             >
               <span>Dars xonasiga o&apos;tish</span>
               <svg
@@ -254,7 +254,7 @@ export default function CourseDetailLiveClient({
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
-                strokeWidth={2}
+                strokeWidth={2.2}
               >
                 <path
                   strokeLinecap="round"
@@ -266,7 +266,7 @@ export default function CourseDetailLiveClient({
 
             <Link
               href="/tolov"
-              className="inline-flex items-center justify-center gap-2 w-full px-5 py-2.5 rounded-lg border border-outline-variant bg-surface-lowest text-primary hover:bg-surface-low transition-colors duration-150 text-sm font-semibold"
+              className="inline-flex items-center justify-center gap-2 w-full px-5 py-3 rounded-xl border border-outline-variant bg-surface-low text-on-surface hover:border-brand-secondary/50 transition-colors duration-150 text-sm font-semibold"
             >
               Kursga yozilish / To&apos;lov qilish
             </Link>

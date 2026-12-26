@@ -137,7 +137,7 @@ export default function DashboardClient() {
           </p>
           <Link
             href="/kirish"
-            className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-sm font-semibold transition-colors"
+            className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue text-sm font-semibold transition-colors"
           >
             Kirish sahifasiga o&apos;tish
           </Link>
@@ -161,18 +161,18 @@ export default function DashboardClient() {
 
   return (
     <div className="flex-1 flex flex-col lg:flex-row max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 gap-6">
-      {/* LEFT SIDEBAR (Deep Navy — matching Stitch ShaxsiyKabinet) */}
-      <aside className="w-full lg:w-68 bg-primary text-on-primary rounded-2xl p-5 flex flex-col justify-between gap-6 shrink-0 self-start">
+      {/* LEFT SIDEBAR */}
+      <aside className="w-full lg:w-68 cinema-banner text-on-surface p-5 flex flex-col justify-between gap-6 shrink-0 self-start">
         <div className="flex flex-col gap-5">
-          <div className="flex items-center gap-3 pb-4 border-b border-primary-container">
-            <div className="w-11 h-11 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-display font-bold text-base shrink-0">
+          <div className="flex items-center gap-3 pb-4 border-b border-outline-variant">
+            <div className="w-11 h-11 rounded-full bg-brand-primary text-on-surface flex items-center justify-center font-display font-bold text-base shrink-0">
               {initials || "IY"}
             </div>
             <div className="min-w-0">
-              <p className="font-display font-bold text-sm text-on-primary truncate">
+              <p className="font-display font-bold text-sm text-on-surface truncate">
                 {profile.fullName}
               </p>
-              <p className="text-xs text-on-primary-container truncate">
+              <p className="text-xs text-on-surface-variant truncate">
                 {profile.targetGroup} • {roleLabels[profile.role] || "O'quvchi"}
               </p>
             </div>
@@ -272,7 +272,7 @@ export default function DashboardClient() {
           </div>
           <Link
             href="/darslar/matematika"
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary transition-colors text-sm font-semibold shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue transition-colors text-sm font-semibold shrink-0"
           >
             <span>Darsni boshlash</span>
           </Link>
@@ -362,7 +362,7 @@ export default function DashboardClient() {
                       </div>
                       <Link
                         href={`/darslar/${course.slug}`}
-                        className="px-3.5 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-xs font-semibold transition-colors"
+                        className="px-3.5 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue text-xs font-semibold transition-colors"
                       >
                         Darsga kirish
                       </Link>

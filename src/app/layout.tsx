@@ -1,29 +1,21 @@
 import type { Metadata } from "next";
-import {
-  Instrument_Sans,
-  Red_Hat_Mono,
-  Wix_Madefor_Display,
-} from "next/font/google";
+import { Inter, Unbounded } from "next/font/google";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import "./globals.css";
 
-const wixMadeforDisplay = Wix_Madefor_Display({
+const unbounded = Unbounded({
   variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  subsets: ["latin", "latin-ext", "cyrillic"],
+  weight: ["500", "600", "700", "800"],
+  display: "swap",
 });
 
-const instrumentSans = Instrument_Sans({
+const inter = Inter({
   variable: "--font-sans",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext", "cyrillic"],
   weight: ["400", "500", "600", "700"],
-});
-
-const redHatMono = Red_Hat_Mono({
-  variable: "--font-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -41,9 +33,9 @@ export default function RootLayout({
   return (
     <html
       lang="uz"
-      className={`${wixMadeforDisplay.variable} ${instrumentSans.variable} ${redHatMono.variable} h-full antialiased`}
+      className={`${unbounded.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-surface text-on-surface font-sans">
+      <body className="min-h-full flex flex-col bg-surface text-on-surface font-sans selection:bg-primary/40 selection:text-on-surface">
         <Navbar />
         <div className="flex-1 flex flex-col">{children}</div>
         <Footer />

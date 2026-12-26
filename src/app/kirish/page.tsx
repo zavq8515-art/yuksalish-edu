@@ -135,7 +135,7 @@ export default function KirishPage() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 w-full py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 transition-colors text-sm font-semibold cursor-pointer"
+            className="mt-2 w-full py-3 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue disabled:opacity-60 transition-colors text-sm font-semibold cursor-pointer"
           >
             {loading ? "Kirilmoqda..." : "Kirish"}
           </button>

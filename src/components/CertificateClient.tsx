@@ -45,7 +45,7 @@ export default function CertificateClient() {
         <button
           type="button"
           onClick={() => window.print()}
-          className="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-sm font-semibold transition-colors cursor-pointer"
+          className="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue text-sm font-semibold transition-colors cursor-pointer"
         >
           Chop etish / PDF saqlash
         </button>

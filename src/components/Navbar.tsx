@@ -89,6 +89,7 @@ export default function Navbar() {
         pathname.startsWith("/darslar")
       );
     }
+    if (href === "/reyting") return pathname.startsWith("/reyting");
     if (href === "/imtihonlar") return pathname.startsWith("/imtihonlar");
     if (href === "/ai-yordamchi") return pathname.startsWith("/ai-yordamchi");
     if (href === "/sertifikat") return pathname.startsWith("/sertifikat");
@@ -97,37 +98,43 @@ export default function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 bg-primary text-on-primary border-b border-primary-container shadow-md">
-      {/* Yuqori aksent chiziq */}
-      <div className="h-1 w-full bg-secondary" />
+    <header className="sticky top-0 z-40 glass-header text-on-surface">
+      {/* Subtle luminous hairline */}
+      <div
+        className="h-[2px] w-full"
+        style={{
+          background:
+            "linear-gradient(90deg, transparent 0%, #6C5CE7 30%, #00D4C8 70%, transparent 100%)",
+        }}
+      />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-        {/* Brand Logo (Sayt ranglariga mos Deep Navy + Yashil + Elektr-ko'k + Oq emblema) */}
-        <Link href="/" className="flex items-center gap-3.5 shrink-0 group">
+        {/* Brand Logo */}
+        <Link href="/" className="flex items-center gap-3 shrink-0 group">
           <YuksalishLogo
-            size={46}
+            size={44}
             className="transition-transform duration-200 group-hover:scale-105"
           />
           <div className="flex flex-col">
-            <span className="font-display font-bold text-lg sm:text-xl text-on-primary tracking-tight leading-none">
+            <span className="font-display font-bold text-base sm:text-lg text-on-surface tracking-tight leading-none">
               <span
-                className="text-cyan-accent"
-                style={{ textShadow: "0 0 12px rgba(6, 182, 212, 0.7)" }}
+                className="text-brand-secondary"
+                style={{ textShadow: "0 0 18px rgba(0, 212, 200, 0.55)" }}
               >
                 Imron
               </span>{" "}
               Yuksalish
             </span>
-            <span className="text-xs font-medium text-on-primary-container leading-none mt-1.5">
+            <span className="text-[11px] font-medium text-on-surface-variant leading-none mt-1.5 tracking-wide">
               imron-yuksalish.uz
             </span>
           </div>
         </Link>
 
-        {/* Desktop Pill Navigation */}
+        {/* Desktop Glass Pill Navigation */}
         <nav
           aria-label="Asosiy navigatsiya"
-          className="hidden xl:flex items-center gap-1 bg-primary-container border border-on-primary-container/20 rounded-full px-2 py-1.5"
+          className="hidden xl:flex items-center gap-1 bg-surface-lowest/80 border border-outline-variant rounded-full px-2 py-1.5"
         >
           {navItems.map((item) => {
             const active = isActive(item.href);
@@ -137,8 +144,8 @@ export default function Navbar() {
                 href={item.href}
                 className={
                   active
-                    ? "px-4 py-1.5 rounded-full bg-secondary text-on-secondary text-sm font-semibold transition-colors whitespace-nowrap"
-                    : "px-3.5 py-1.5 rounded-full text-sm font-semibold text-on-primary-container hover:text-on-primary hover:bg-primary transition-colors whitespace-nowrap"
+                    ? "px-4 py-1.5 rounded-full bg-brand-primary text-on-surface text-sm font-semibold transition-all duration-200 whitespace-nowrap shadow-[0_0_20px_-4px_rgba(108,92,231,0.7)]"
+                    : "px-3.5 py-1.5 rounded-full text-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-low transition-colors duration-200 whitespace-nowrap"
                 }
               >
                 {item.label}
@@ -153,15 +160,15 @@ export default function Navbar() {
             <>
               <Link
                 href="/kabinet"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary text-on-secondary hover:bg-electric-blue transition-colors text-sm font-semibold max-w-[210px] truncate"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-primary/20 border border-brand-primary/40 text-on-surface hover:bg-brand-primary/35 transition-colors text-sm font-semibold max-w-[210px] truncate"
               >
-                <span className="w-2 h-2 rounded-full bg-cyan-accent shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-brand-secondary shrink-0" />
                 <span className="truncate">{user.fullName}</span>
               </Link>
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="inline-flex items-center justify-center px-4 py-2 rounded-full border border-on-primary-container/30 bg-primary-container text-on-primary hover:bg-surface-lowest hover:text-primary transition-colors text-sm font-semibold whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center justify-center px-4 py-2 rounded-full border border-outline-variant bg-surface-lowest text-on-surface-variant hover:text-on-surface hover:border-brand-primary/50 transition-colors text-sm font-semibold whitespace-nowrap cursor-pointer"
               >
                 Chiqish
               </button>
@@ -170,13 +177,13 @@ export default function Navbar() {
             <>
               <Link
                 href="/kirish"
-                className="inline-flex items-center justify-center px-4 py-2 rounded-full border border-on-primary-container/30 bg-primary-container text-on-primary hover:bg-surface-lowest hover:text-primary transition-colors text-sm font-semibold whitespace-nowrap"
+                className="inline-flex items-center justify-center px-4 py-2 rounded-full border border-outline-variant bg-surface-lowest text-on-surface hover:border-brand-secondary/50 transition-colors text-sm font-semibold whitespace-nowrap"
               >
                 Kirish
               </Link>
               <Link
                 href="/royxatdan-otish"
-                className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-secondary text-on-secondary hover:bg-electric-blue transition-colors text-sm font-semibold whitespace-nowrap"
+                className="btn-coral inline-flex items-center justify-center px-5 py-2 text-sm whitespace-nowrap"
               >
                 Ro&apos;yxatdan o&apos;tish
               </Link>
@@ -190,7 +197,7 @@ export default function Navbar() {
           onClick={() => setMobileMenuOpen((prev) => !prev)}
           aria-expanded={mobileMenuOpen}
           aria-label="Menyuni ochish"
-          className="xl:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border border-on-primary-container/30 bg-primary-container text-on-primary hover:bg-secondary transition-colors"
+          className="xl:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border border-outline-variant bg-surface-lowest text-on-surface hover:border-brand-secondary/50 transition-colors cursor-pointer"
         >
           {mobileMenuOpen ? (
             <svg
@@ -224,39 +231,43 @@ export default function Navbar() {
         </button>
       </div>
 
-      {/* Mobile Dropdown Navigation */}
+      {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
-        <div className="xl:hidden bg-primary-container border-t border-on-primary-container/20 px-4 py-4 space-y-3">
-          <nav className="flex flex-col gap-1" aria-label="Mobil navigatsiya">
-            {navItems.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={
-                  isActive(item.href)
-                    ? "px-3.5 py-2.5 rounded-xl bg-secondary text-on-secondary text-sm font-semibold"
-                    : "px-3.5 py-2.5 rounded-xl text-on-primary-container hover:bg-primary hover:text-on-primary text-sm font-semibold transition-colors"
-                }
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-on-primary-container/20">
+        <div className="xl:hidden border-t border-outline-variant bg-surface/95 backdrop-blur-xl px-4 py-4 space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            {navItems.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={
+                    active
+                      ? "px-4 py-2.5 rounded-xl bg-brand-primary text-on-surface text-sm font-semibold"
+                      : "px-4 py-2.5 rounded-xl bg-surface-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface text-sm font-medium"
+                  }
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="pt-3 border-t border-outline-variant flex flex-col sm:flex-row gap-2">
             {user ? (
               <>
                 <Link
                   href="/kabinet"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex-1 inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-secondary text-on-secondary text-sm font-semibold text-center"
+                  className="flex-1 text-center px-4 py-2.5 rounded-xl bg-brand-primary text-on-surface text-sm font-semibold"
                 >
-                  Shaxsiy kabinet ({user.fullName})
+                  Kabinet ({user.fullName})
                 </Link>
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="flex-1 inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-on-primary-container/30 text-on-primary hover:bg-primary text-sm font-semibold cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-lowest text-on-surface text-sm font-semibold cursor-pointer"
                 >
                   Chiqish
                 </button>
@@ -266,14 +277,14 @@ export default function Navbar() {
                 <Link
                   href="/kirish"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex-1 inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-on-primary-container/30 text-on-primary hover:bg-primary text-sm font-semibold"
+                  className="flex-1 text-center px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-lowest text-on-surface text-sm font-semibold"
                 >
                   Kirish
                 </Link>
                 <Link
                   href="/royxatdan-otish"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex-1 inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-secondary text-on-secondary hover:bg-electric-blue text-sm font-semibold"
+                  className="flex-1 text-center btn-coral px-4 py-2.5 text-sm"
                 >
                   Ro&apos;yxatdan o&apos;tish
                 </Link>

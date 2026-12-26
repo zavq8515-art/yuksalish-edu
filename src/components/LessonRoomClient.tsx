@@ -377,7 +377,7 @@ export default function LessonRoomClient({
           </div>
           <Link
             href="/fanlar"
-            className="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-sm font-semibold transition-colors"
+            className="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue text-sm font-semibold transition-colors"
           >
             Boshqa fanlarni ko&apos;rish
           </Link>
@@ -388,7 +388,7 @@ export default function LessonRoomClient({
           {/* LEFT: Video Player + Tabs */}
           <div className="lg:col-span-8 flex flex-col gap-5">
             {/* Video Player Area */}
-            <div className="bg-primary text-on-primary rounded-2xl overflow-hidden border border-primary-container">
+            <div className="cinema-banner text-on-surface overflow-hidden">
               {embedVideoUrl ? (
                 <div className="aspect-video w-full bg-black">
                   <iframe
@@ -400,21 +400,21 @@ export default function LessonRoomClient({
                   />
                 </div>
               ) : (
-                <div className="aspect-video w-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-primary via-primary-container to-primary">
-                  <span className="text-xs font-semibold px-3 py-1 rounded-full bg-primary-container text-cyan-accent mb-2">
+                <div className="aspect-video w-full flex flex-col items-center justify-center p-6 text-center bg-surface">
+                  <span className="text-xs font-semibold px-3 py-1 rounded-full bg-tertiary-container text-brand-secondary mb-2">
                     {activeLesson?.moduleNumber}-modul
                   </span>
-                  <h2 className="font-display text-lg sm:text-2xl font-bold max-w-xl">
+                  <h2 className="font-display text-lg sm:text-2xl font-bold text-on-surface max-w-xl">
                     {activeLesson?.title}
                   </h2>
-                  <p className="text-xs sm:text-sm text-on-primary-container mt-2 max-w-md">
+                  <p className="text-xs sm:text-sm text-on-surface-variant mt-2 max-w-md">
                     Ushbu darsga hali video havolasi biriktirilmagan.
                   </p>
                 </div>
               )}
 
-              <div className="px-5 py-4 bg-primary-container/60 flex flex-wrap items-center justify-between gap-3">
-                <div className="text-xs sm:text-sm text-on-primary-container font-semibold">
+              <div className="px-5 py-4 bg-surface-lowest/90 border-t border-outline-variant flex flex-wrap items-center justify-between gap-3">
+                <div className="text-xs sm:text-sm text-on-surface font-semibold">
                   {activeLesson?.moduleNumber}-modul • {activeLesson?.title}
                 </div>
                 {activeLesson && (
@@ -540,7 +540,7 @@ export default function LessonRoomClient({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 download={mat.name}
-                                className="px-4 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-xs sm:text-sm font-semibold transition-colors shrink-0"
+                                className="px-4 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue text-xs sm:text-sm font-semibold transition-colors shrink-0"
                               >
                                 Yuklab olish / Ochish ↗
                               </a>
@@ -627,7 +627,7 @@ export default function LessonRoomClient({
                     <button
                       type="submit"
                       disabled={savingHw}
-                      className="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold transition-colors cursor-pointer"
+                      className="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue disabled:opacity-60 text-sm font-semibold transition-colors cursor-pointer"
                     >
                       {savingHw ? "Saqlanmoqda..." : "Uy vazifasini topshirish"}
                     </button>
@@ -659,7 +659,7 @@ export default function LessonRoomClient({
                     <button
                       type="submit"
                       disabled={savingQuestion}
-                      className="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold transition-colors cursor-pointer"
+                      className="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue disabled:opacity-60 text-sm font-semibold transition-colors cursor-pointer"
                     >
                       {savingQuestion ? "Yuborilmoqda..." : "Savol yuborish"}
                     </button>

@@ -114,15 +114,15 @@ export default function AiTutorClient() {
   return (
     <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col gap-6">
       {/* Header */}
-      <section className="bg-primary text-on-primary rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <section className="cinema-banner text-on-surface p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5">
-          <span className="inline-block px-3 py-1 rounded-full bg-primary-container text-cyan-accent text-xs font-semibold">
+          <span className="inline-block px-3 py-1 rounded-full bg-tertiary-container text-brand-secondary text-xs font-semibold">
             Server tomonidan himoyalangan AI • imron-yuksalish.uz
           </span>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-on-surface">
             AI Ta&apos;lim yordamchisi (AI Repetitor)
           </h1>
-          <p className="text-sm text-on-primary-container max-w-2xl">
+          <p className="text-sm text-on-surface-variant max-w-2xl">
             6 ta fan bo&apos;yicha tushunmagan mavzular, formulalar va test
             xatolarini 24/7 so&apos;rab o&apos;rganing.
           </p>
@@ -131,7 +131,7 @@ export default function AiTutorClient() {
         <div className="flex flex-col gap-1.5 min-w-[210px]">
           <label
             htmlFor="ai-subject"
-            className="text-xs font-semibold text-on-primary-container"
+            className="text-xs font-semibold text-on-surface-variant"
           >
             Fanni tanlang:
           </label>
@@ -220,7 +220,7 @@ export default function AiTutorClient() {
           <button
             type="submit"
             disabled={loading || !question.trim()}
-            className="px-6 py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-50 text-sm font-semibold transition-colors cursor-pointer shrink-0"
+            className="px-6 py-3 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue disabled:opacity-50 text-sm font-semibold transition-colors cursor-pointer shrink-0"
           >
             Yuborish
           </button>

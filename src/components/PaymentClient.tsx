@@ -358,7 +358,7 @@ export default function PaymentClient() {
             <button
               type="submit"
               disabled={submitting || !userId}
-              className="w-full py-3.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-50 text-sm font-semibold transition-colors cursor-pointer"
+              className="w-full py-3.5 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue disabled:opacity-50 text-sm font-semibold transition-colors cursor-pointer"
             >
               {submitting ? "Yuborilmoqda..." : "To'lov chekini yuborish"}
             </button>
@@ -367,35 +367,35 @@ export default function PaymentClient() {
 
         {/* RIGHT: Card Requisites + Summary */}
         <aside className="lg:col-span-5 flex flex-col gap-5">
-          <div className="bg-primary text-on-primary rounded-2xl p-6 flex flex-col gap-4">
+          <div className="cinema-banner text-on-surface p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-cyan-accent">
+              <span className="text-xs font-semibold text-brand-secondary">
                 To&apos;lov uchun rasmiy karta
               </span>
-              <span className="text-xs font-mono px-2.5 py-0.5 rounded bg-primary-container text-on-primary-container">
+              <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-surface-low border border-outline-variant text-on-surface-variant">
                 {settings.bank_name}
               </span>
             </div>
 
             <div className="space-y-1">
-              <p className="font-mono text-xl sm:text-2xl font-bold tracking-wider">
+              <p className="font-mono text-xl sm:text-2xl font-bold tracking-wider text-on-surface">
                 {settings.card_number}
               </p>
-              <p className="text-xs text-on-primary-container">
-                Karta egasi: <strong>{settings.card_holder}</strong>
+              <p className="text-xs text-on-surface-variant">
+                Karta egasi: <strong className="text-on-surface">{settings.card_holder}</strong>
               </p>
             </div>
 
             <button
               type="button"
               onClick={handleCopyCard}
-              className="w-full py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+              className="btn-coral w-full py-2.5 text-xs sm:text-sm cursor-pointer"
             >
               {copiedCard ? "✓ Karta raqami nusxalandi!" : "Karta raqamini nusxalash"}
             </button>
 
-            <p className="text-xs text-on-primary-container pt-2 border-t border-primary-container">
-              Savollar uchun Telegram: <strong>{settings.support_telegram}</strong>
+            <p className="text-xs text-on-surface-variant pt-2 border-t border-outline-variant">
+              Savollar uchun Telegram: <strong className="text-on-surface">{settings.support_telegram}</strong>
             </p>
           </div>
 

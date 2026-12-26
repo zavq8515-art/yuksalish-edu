@@ -417,7 +417,7 @@ export default function StaffLeaderboardManager({
             <button
               type="submit"
               disabled={savingPoints}
-              className="py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold cursor-pointer transition-colors"
+              className="py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue disabled:opacity-60 text-sm font-semibold cursor-pointer transition-colors"
             >
               {savingPoints ? "Saqlanmoqda..." : "Ballni saqlash"}
             </button>

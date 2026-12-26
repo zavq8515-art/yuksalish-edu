@@ -686,7 +686,7 @@ export default function AdminDashboardClient() {
           </p>
           <Link
             href="/kirish"
-            className="inline-flex px-6 py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-sm font-semibold"
+            className="inline-flex px-6 py-3 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue text-sm font-semibold"
           >
             Kirish sahifasiga o&apos;tish
           </Link>
@@ -716,7 +716,7 @@ export default function AdminDashboardClient() {
           )}
           <Link
             href="/kabinet"
-            className="inline-flex px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-sm font-semibold"
+            className="inline-flex px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue text-sm font-semibold"
           >
             Shaxsiy kabinetga qaytish
           </Link>
@@ -730,15 +730,15 @@ export default function AdminDashboardClient() {
   return (
     <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col gap-6">
       {/* Header Banner */}
-      <section className="bg-primary text-on-primary rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <section className="cinema-banner text-on-surface p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <span className="inline-block px-3 py-1 rounded-full bg-success text-white text-xs font-semibold">
+          <span className="inline-block px-3 py-1 rounded-full bg-success-container text-success text-xs font-semibold">
             ADMIN BOSHQARUV MARKAZI • imron-yuksalish.uz
           </span>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold mt-2">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-on-surface mt-2">
             Imron Yuksalish — To&apos;liq nazorat paneli
           </h1>
-          <p className="text-sm text-on-primary-container mt-1">
+          <p className="text-sm text-on-surface-variant mt-1">
             Administrator: {userEmail} • Kod yozmasdan hamma narsani shu yerdan
             boshqaring.
           </p>
@@ -746,13 +746,13 @@ export default function AdminDashboardClient() {
         <div className="flex flex-wrap gap-2">
           <Link
             href="/tolov"
-            className="px-4 py-2 rounded-lg bg-primary-container text-on-primary hover:bg-secondary text-sm font-semibold transition-colors"
+            className="px-4 py-2 rounded-xl bg-surface-low border border-outline-variant text-on-surface hover:border-brand-secondary/50 text-sm font-semibold transition-colors"
           >
             To&apos;lov sahifasi ↗
           </Link>
           <Link
             href="/fanlar"
-            className="px-4 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue text-sm font-semibold transition-colors"
+            className="btn-coral px-4 py-2 text-sm"
           >
             Fanlarni ko&apos;rish ↗
           </Link>
@@ -1125,7 +1125,7 @@ export default function AdminDashboardClient() {
               <button
                 type="submit"
                 disabled={savingCourse}
-                className="py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold cursor-pointer transition-colors"
+                className="py-3 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue disabled:opacity-60 text-sm font-semibold cursor-pointer transition-colors"
               >
                 {savingCourse
                   ? "Saqlanmoqda..."
@@ -1306,7 +1306,7 @@ export default function AdminDashboardClient() {
               <button
                 type="submit"
                 disabled={savingSettings}
-                className="mt-2 py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold cursor-pointer transition-colors"
+                className="mt-2 py-3 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue disabled:opacity-60 text-sm font-semibold cursor-pointer transition-colors"
               >
                 {savingSettings
                   ? "Saqlanmoqda..."
@@ -1436,7 +1436,7 @@ export default function AdminDashboardClient() {
               <button
                 type="submit"
                 disabled={savingLesson}
-                className="py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold cursor-pointer transition-colors"
+                className="py-3 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue disabled:opacity-60 text-sm font-semibold cursor-pointer transition-colors"
               >
                 {savingLesson
                   ? "Saqlanmoqda..."
@@ -1563,7 +1563,7 @@ export default function AdminDashboardClient() {
                     type="button"
                     disabled={uploadingAvatar}
                     onClick={() => avatarInputRef.current?.click()}
-                    className="px-3.5 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-xs font-semibold cursor-pointer self-start transition-colors"
+                    className="px-3.5 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue disabled:opacity-60 text-xs font-semibold cursor-pointer self-start transition-colors"
                   >
                     {uploadingAvatar
                       ? "Surat yuklanmoqda..."
@@ -1644,7 +1644,7 @@ export default function AdminDashboardClient() {
               <button
                 type="submit"
                 disabled={savingTeacher}
-                className="py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold cursor-pointer transition-colors"
+                className="py-3 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue disabled:opacity-60 text-sm font-semibold cursor-pointer transition-colors"
               >
                 {savingTeacher
                   ? "Saqlanmoqda..."

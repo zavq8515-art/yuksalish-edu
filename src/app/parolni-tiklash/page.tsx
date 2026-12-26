@@ -110,7 +110,7 @@ export default function ParolniTiklashPage() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-1 w-full py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 transition-colors text-sm font-semibold cursor-pointer"
+            className="mt-1 w-full py-3 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue disabled:opacity-60 transition-colors text-sm font-semibold cursor-pointer"
           >
             {loading ? "Yuborilmoqda..." : "Tiklash havolasini yuborish"}
           </button>

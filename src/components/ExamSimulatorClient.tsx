@@ -165,21 +165,21 @@ export default function ExamSimulatorClient() {
     return (
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col gap-6">
         {/* Top Timer Bar */}
-        <div className="bg-primary text-on-primary rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="cinema-banner text-on-surface p-5 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="text-xs font-semibold text-cyan-accent">
+            <span className="text-xs font-semibold text-brand-secondary">
               {activeExam.examStandard}
             </span>
-            <h1 className="font-display text-xl font-bold">
+            <h1 className="font-display text-xl font-bold text-on-surface">
               {activeExam.subjectName} — Vaqtli imtihon simulyatori
             </h1>
           </div>
           <div className="flex items-center gap-4">
             <div
-              className={`px-4 py-2 rounded-lg font-mono text-lg font-bold tabular-nums ${
+              className={`px-4 py-2 rounded-xl font-mono text-lg font-bold tabular-nums ${
                 isLowTime
                   ? "bg-error text-white"
-                  : "bg-primary-container text-on-primary"
+                  : "bg-surface-low border border-outline-variant text-on-surface"
               }`}
             >
               ⏱ {formatTimer(secondsLeft)}
@@ -277,7 +277,7 @@ export default function ExamSimulatorClient() {
               <button
                 type="button"
                 onClick={() => setCurrentIdx((prev) => prev + 1)}
-                className="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-sm font-semibold cursor-pointer"
+                className="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue text-sm font-semibold cursor-pointer"
               >
                 Keyingi savol →
               </button>
@@ -311,17 +311,17 @@ export default function ExamSimulatorClient() {
     return (
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col gap-8">
         {/* Score Summary Card */}
-        <section className="bg-primary text-on-primary rounded-2xl p-7 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <section className="cinema-banner text-on-surface p-7 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
-            <span className="inline-block px-3 py-1 rounded-full bg-primary-container text-cyan-accent text-xs font-semibold">
+            <span className="inline-block px-3 py-1 rounded-full bg-tertiary-container text-brand-secondary text-xs font-semibold">
               Imtihon yakunlandi • {activeExam.subjectName}
             </span>
-            <h1 className="font-display text-3xl font-bold">
+            <h1 className="font-display text-3xl font-bold text-on-surface">
               Natijangiz: {percent}% ({grade})
             </h1>
-            <p className="text-sm text-on-primary-container">
-              To&apos;g&apos;ri javoblar: <strong>{correctCount}</strong> ta •
-              Xato / belgilanmagan: <strong>{wrongCount}</strong> ta (jami{" "}
+            <p className="text-sm text-on-surface-variant">
+              To&apos;g&apos;ri javoblar: <strong className="text-on-surface">{correctCount}</strong> ta •
+              Xato / belgilanmagan: <strong className="text-on-surface">{wrongCount}</strong> ta (jami{" "}
               {totalCount} ta savoldan)
             </p>
           </div>
@@ -546,7 +546,7 @@ export default function ExamSimulatorClient() {
               <button
                 type="button"
                 onClick={() => startExam(exam)}
-                className="w-full py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary transition-colors text-sm font-semibold cursor-pointer"
+                className="w-full py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue transition-colors text-sm font-semibold cursor-pointer"
               >
                 Imtihonni boshlash →
               </button>

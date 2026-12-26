@@ -95,7 +95,7 @@ export default function MaterialUploader({
             type="button"
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
-            className="px-3.5 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-xs font-semibold cursor-pointer transition-colors"
+            className="px-3.5 py-2 rounded-lg bg-secondary text-on-secondary hover:bg-electric-blue disabled:opacity-60 text-xs font-semibold cursor-pointer transition-colors"
           >
             {uploading ? "Yuklanmoqda..." : "+ Fayl yuklash"}
           </button>
