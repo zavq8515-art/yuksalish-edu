@@ -3,6 +3,15 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { COURSES } from "@/data/courses";
+import {
+  COURSE_CATEGORY_SUGGESTIONS,
+  COURSE_EXAM_SUGGESTIONS,
+  COURSE_LEVEL_SUGGESTIONS,
+  fetchLiveCourses,
+  mapStaticToLiveCourses,
+  slugifyCourseName,
+  type LiveCourse,
+} from "@/lib/courses";
 import { createClient } from "@/lib/supabase/client";
 import {
   parseLessonMaterials,
@@ -58,9 +67,29 @@ export default function AdminDashboardClient() {
   const [dbError, setDbError] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<
-    "cheklar" | "narxlar" | "darslar" | "oqituvchilar"
+    "cheklar" | "fanlar" | "narxlar" | "darslar" | "oqituvchilar"
   >("cheklar");
   const [toast, setToast] = useState<string | null>(null);
+
+  // Live courses list (synced with Supabase public.courses)
+  const [courses, setCourses] = useState<LiveCourse[]>(() =>
+    mapStaticToLiveCourses()
+  );
+
+  // Tab: Courses / Subjects / Professions CRUD
+  const [editingCourseSlug, setEditingCourseSlug] = useState<string | null>(
+    null
+  );
+  const [courseNameInput, setCourseNameInput] = useState("");
+  const [courseCategoryInput, setCourseCategoryInput] = useState("Kasb va soha");
+  const [courseExamInput, setCourseExamInput] = useState("Kasbiy tayyorlov");
+  const [courseLevelInput, setCourseLevelInput] = useState("Boshlang'ich");
+  const [coursePriceInput, setCoursePriceInput] = useState("290 000 so'm");
+  const [courseTitleInput, setCourseTitleInput] = useState("");
+  const [courseShortDescInput, setCourseShortDescInput] = useState("");
+  const [courseFullDescInput, setCourseFullDescInput] = useState("");
+  const [courseOutcomesInput, setCourseOutcomesInput] = useState("");
+  const [savingCourse, setSavingCourse] = useState(false);
 
   // Tab 1: Payment Requests
   const [requests, setRequests] = useState<PaymentRequestRow[]>([]);
@@ -153,6 +182,19 @@ export default function AdminDashboardClient() {
 
       setStatus("allowed");
 
+      // Load live courses
+      const liveCourses = await fetchLiveCourses();
+      setCourses(liveCourses);
+      if (liveCourses.length > 0) {
+        setPrices((prev) => {
+          const next = { ...prev };
+          for (const c of liveCourses) {
+            next[c.slug] = c.priceLabel;
+          }
+          return next;
+        });
+      }
+
       // Load payment requests
       const { data: reqData } = await supabase!
         .from("payment_requests")
@@ -218,7 +260,126 @@ export default function AdminDashboardClient() {
   }, []);
 
   function getCourseName(slug: string) {
-    return COURSES.find((c) => c.slug === slug)?.name || slug;
+    return (
+      courses.find((c) => c.slug === slug)?.name ||
+      COURSES.find((c) => c.slug === slug)?.name ||
+      slug
+    );
+  }
+
+  function startEditCourse(c: LiveCourse) {
+    setEditingCourseSlug(c.slug);
+    setCourseNameInput(c.name);
+    setCourseCategoryInput(c.category);
+    setCourseExamInput(c.examType);
+    setCourseLevelInput(c.level);
+    setCoursePriceInput(prices[c.slug] || c.priceLabel);
+    setCourseTitleInput(c.title);
+    setCourseShortDescInput(c.shortDesc);
+    setCourseFullDescInput(c.fullDesc);
+    setCourseOutcomesInput(c.outcomes.join("\n"));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function resetCourseForm() {
+    setEditingCourseSlug(null);
+    setCourseNameInput("");
+    setCourseCategoryInput("Kasb va soha");
+    setCourseExamInput("Kasbiy tayyorlov");
+    setCourseLevelInput("Boshlang'ich");
+    setCoursePriceInput("290 000 so'm");
+    setCourseTitleInput("");
+    setCourseShortDescInput("");
+    setCourseFullDescInput("");
+    setCourseOutcomesInput("");
+  }
+
+  async function handleSaveCourse(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const cleanName = courseNameInput.trim();
+    if (!cleanName) return;
+
+    const supabase = createClient();
+    if (!supabase) return;
+
+    const targetSlug =
+      editingCourseSlug || slugifyCourseName(cleanName) || `kurs-${Date.now()}`;
+
+    const outcomesArr = courseOutcomesInput
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    const payload = {
+      slug: targetSlug,
+      name: cleanName,
+      category: courseCategoryInput.trim() || "Kasb va soha",
+      exam_type: courseExamInput.trim() || "Kasbiy tayyorlov",
+      level: courseLevelInput.trim() || "Boshlang'ich",
+      title: courseTitleInput.trim() || cleanName,
+      short_desc:
+        courseShortDescInput.trim() ||
+        `${cleanName} yo'nalishi bo'yicha zamonaviy video darslar va amaliyot.`,
+      full_desc:
+        courseFullDescInput.trim() ||
+        courseShortDescInput.trim() ||
+        `${cleanName} yo'nalishida noldan professional darajagacha o'qitish kursi.`,
+      price_label: coursePriceInput.trim() || "290 000 so'm",
+      outcomes:
+        outcomesArr.length > 0
+          ? outcomesArr
+          : [`${cleanName} bo'yicha nazariy va amaliy bilimlar`],
+      updated_at: new Date().toISOString(),
+    };
+
+    setSavingCourse(true);
+    const { error } = await supabase
+      .from("courses")
+      .upsert(payload, { onConflict: "slug" });
+
+    if (error) {
+      setSavingCourse(false);
+      showToast(
+        "Saqlashda xatolik (stage12_dynamic_courses.sql ni Run qilganingizni tekshiring): " +
+          error.message
+      );
+      return;
+    }
+
+    // Also sync price to course_settings
+    await supabase.from("course_settings").upsert(
+      {
+        course_slug: targetSlug,
+        price_label: payload.price_label,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "course_slug" }
+    );
+
+    const refreshed = await fetchLiveCourses();
+    setCourses(refreshed);
+    setPrices((prev) => ({ ...prev, [targetSlug]: payload.price_label }));
+    setSavingCourse(false);
+    resetCourseForm();
+    showToast(
+      editingCourseSlug
+        ? `✓ "${cleanName}" kursi yangilandi!`
+        : `✓ Yangi "${cleanName}" kursi saytga qo'shildi!`
+    );
+  }
+
+  async function handleDeleteCourse(slug: string, name: string) {
+    const supabase = createClient();
+    if (!supabase) return;
+    const { error } = await supabase.from("courses").delete().eq("slug", slug);
+    if (error) {
+      showToast("O'chirishda xatolik: " + error.message);
+      return;
+    }
+    const next = courses.filter((c) => c.slug !== slug);
+    setCourses(next);
+    if (editingCourseSlug === slug) resetCourseForm();
+    showToast(`"${name}" kursi o'chirildi.`);
   }
 
   async function handleReviewPayment(
@@ -275,8 +436,8 @@ export default function AdminDashboardClient() {
 
     setSavingSettings(true);
 
-    // Save all 6 course prices
-    const upserts = COURSES.map((c) => ({
+    // Save all course prices
+    const upserts = courses.map((c) => ({
       course_slug: c.slug,
       price_label: prices[c.slug] || c.priceLabel,
       updated_at: new Date().toISOString(),
@@ -409,7 +570,7 @@ export default function AdminDashboardClient() {
   function selectTeacherCourse(slug: string) {
     setTeacherCourseSlug(slug);
     const saved = teachersMap[slug];
-    const fallback = COURSES.find((c) => c.slug === slug);
+    const fallback = courses.find((c) => c.slug === slug);
     if (saved) {
       setTeacherName(saved.teacher_name);
       setTeacherRoleText(saved.teacher_role);
@@ -624,6 +785,18 @@ export default function AdminDashboardClient() {
 
         <button
           type="button"
+          onClick={() => setActiveTab("fanlar")}
+          className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+            activeTab === "fanlar"
+              ? "bg-primary text-on-primary"
+              : "bg-surface-lowest border border-outline-variant text-primary hover:bg-surface-low"
+          }`}
+        >
+          Fanlar va kurslar ({courses.length})
+        </button>
+
+        <button
+          type="button"
           onClick={() => setActiveTab("narxlar")}
           className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
             activeTab === "narxlar"
@@ -764,6 +937,239 @@ export default function AdminDashboardClient() {
         </section>
       )}
 
+      {/* TAB: COURSES / SUBJECTS / PROFESSIONS CRUD */}
+      {activeTab === "fanlar" && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <section className="lg:col-span-6 bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-xl font-bold text-primary">
+                {editingCourseSlug
+                  ? "Fan / kursni tahrirlash"
+                  : "Yangi fan, kasb yoki kurs qo'shish"}
+              </h2>
+              {editingCourseSlug && (
+                <button
+                  type="button"
+                  onClick={resetCourseForm}
+                  className="text-xs font-semibold text-secondary cursor-pointer"
+                >
+                  Bekor qilish
+                </button>
+              )}
+            </div>
+
+            <form onSubmit={handleSaveCourse} className="flex flex-col gap-3.5">
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  Fan, kasb yoki kurs nomi
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={courseNameInput}
+                  onChange={(e) => setCourseNameInput(e.target.value)}
+                  placeholder="Masalan: Grafik dizayn, Python dasturlash, Buxgalteriya, Kimyo..."
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-semibold text-primary">
+                    Yo&apos;nalish (kategoriya)
+                  </label>
+                  <input
+                    type="text"
+                    list="course-category-list"
+                    value={courseCategoryInput}
+                    onChange={(e) => setCourseCategoryInput(e.target.value)}
+                    placeholder="Masalan: IT va dasturlash"
+                    className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                  />
+                  <datalist id="course-category-list">
+                    {COURSE_CATEGORY_SUGGESTIONS.map((cat) => (
+                      <option key={cat} value={cat} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-semibold text-primary">
+                    Maqsad / tur
+                  </label>
+                  <input
+                    type="text"
+                    list="course-exam-list"
+                    value={courseExamInput}
+                    onChange={(e) => setCourseExamInput(e.target.value)}
+                    placeholder="Masalan: Kasbiy tayyorlov"
+                    className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                  />
+                  <datalist id="course-exam-list">
+                    {COURSE_EXAM_SUGGESTIONS.map((ex) => (
+                      <option key={ex} value={ex} />
+                    ))}
+                  </datalist>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-semibold text-primary">
+                    Daraja
+                  </label>
+                  <input
+                    type="text"
+                    list="course-level-list"
+                    value={courseLevelInput}
+                    onChange={(e) => setCourseLevelInput(e.target.value)}
+                    placeholder="Boshlang'ich"
+                    className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                  />
+                  <datalist id="course-level-list">
+                    {COURSE_LEVEL_SUGGESTIONS.map((lv) => (
+                      <option key={lv} value={lv} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-semibold text-primary">
+                    Kurs narxi
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={coursePriceInput}
+                    onChange={(e) => setCoursePriceInput(e.target.value)}
+                    placeholder="290 000 so'm"
+                    className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  Kurs katta sarlavhasi
+                </label>
+                <input
+                  type="text"
+                  value={courseTitleInput}
+                  onChange={(e) => setCourseTitleInput(e.target.value)}
+                  placeholder="Masalan: Grafik dizayn: Photoshop va Illustrator noldan"
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  Qisqacha tavsif (katalog kartasida ko&apos;rinadi)
+                </label>
+                <textarea
+                  rows={2}
+                  value={courseShortDescInput}
+                  onChange={(e) => setCourseShortDescInput(e.target.value)}
+                  placeholder="Kurs haqida 1-2 jumlalik qisqa ma'lumot..."
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  To&apos;liq tavsif (kurs ichki sahifasida ko&apos;rinadi)
+                </label>
+                <textarea
+                  rows={3}
+                  value={courseFullDescInput}
+                  onChange={(e) => setCourseFullDescInput(e.target.value)}
+                  placeholder="Kurs kimga mo'ljallangan va qanday natija beradi..."
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-primary">
+                  Nimalarni o&apos;rganasiz? (har birini yangi qatordan yozing)
+                </label>
+                <textarea
+                  rows={3}
+                  value={courseOutcomesInput}
+                  onChange={(e) => setCourseOutcomesInput(e.target.value)}
+                  placeholder={"Logo va banner tayyorlash\nSMM dizayn asoslari\nReal buyurtmalar bilan ishlash"}
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingCourse}
+                className="py-3 rounded-lg bg-secondary text-on-secondary hover:bg-primary disabled:opacity-60 text-sm font-semibold cursor-pointer transition-colors"
+              >
+                {savingCourse
+                  ? "Saqlanmoqda..."
+                  : editingCourseSlug
+                  ? "O'zgarishlarni saqlash"
+                  : "+ Yangi fan / kursni saytga qo'shish"}
+              </button>
+            </form>
+          </section>
+
+          <section className="lg:col-span-6 bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
+            <h2 className="font-display text-xl font-bold text-primary">
+              Saytdagi barcha fanlar va kurslar ({courses.length})
+            </h2>
+
+            <div className="flex flex-col gap-3 max-h-[680px] overflow-y-auto">
+              {courses.map((c) => (
+                <div
+                  key={c.slug}
+                  className="p-4 rounded-xl bg-surface-low border border-outline-variant flex flex-col gap-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-secondary">
+                      {c.category} • {c.examType}
+                    </span>
+                    <div className="flex items-center gap-3">
+                      <Link
+                        href={`/kurslar/${c.slug}`}
+                        className="text-xs font-semibold text-primary hover:text-secondary"
+                      >
+                        Ko&apos;rish ↗
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => startEditCourse(c)}
+                        className="text-xs font-semibold text-primary hover:text-secondary cursor-pointer"
+                      >
+                        Tahrirlash
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCourse(c.slug, c.name)}
+                        className="text-xs font-semibold text-error hover:underline cursor-pointer"
+                      >
+                        O&apos;chirish
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="font-display font-bold text-base text-primary">
+                      {c.name}
+                    </p>
+                    <span className="font-mono text-xs font-semibold text-secondary">
+                      {prices[c.slug] || c.priceLabel}
+                    </span>
+                  </div>
+                  <p className="text-xs text-on-surface-variant line-clamp-2">
+                    {c.shortDesc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
       {/* TAB 2: COURSE PRICES & CARD SETTINGS */}
       {activeTab === "narxlar" && (
         <form
@@ -772,14 +1178,14 @@ export default function AdminDashboardClient() {
         >
           <section className="lg:col-span-6 bg-surface-lowest border border-outline-variant rounded-2xl p-6 flex flex-col gap-4">
             <h2 className="font-display text-xl font-bold text-primary">
-              6 ta fan narxlarini tahrirlash
+              Barcha fanlar va kurslar narxlarini tahrirlash
             </h2>
             <p className="text-xs text-on-surface-variant">
               Bu yerda o&apos;zgartirgan narxlaringiz saytdagi Fanlar katalogi va
               To&apos;lov sahifasida darhol yangilanadi.
             </p>
             <div className="flex flex-col gap-3">
-              {COURSES.map((c) => (
+              {courses.map((c) => (
                 <div
                   key={c.slug}
                   className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-surface-low border border-outline-variant"
@@ -921,7 +1327,7 @@ export default function AdminDashboardClient() {
                     onChange={(e) => setLessonCourseSlug(e.target.value)}
                     className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
                   >
-                    {COURSES.map((c) => (
+                    {courses.map((c) => (
                       <option key={c.slug} value={c.slug}>
                         {c.name}
                       </option>
@@ -1108,7 +1514,7 @@ export default function AdminDashboardClient() {
                   onChange={(e) => selectTeacherCourse(e.target.value)}
                   className="px-3.5 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm"
                 >
-                  {COURSES.map((c) => (
+                  {courses.map((c) => (
                     <option key={c.slug} value={c.slug}>
                       {c.name}
                     </option>
@@ -1231,7 +1637,7 @@ export default function AdminDashboardClient() {
             </h2>
 
             <div className="flex flex-col gap-3">
-              {COURSES.map((c) => {
+              {courses.map((c) => {
                 const saved = teachersMap[c.slug];
                 const name = saved?.teacher_name || c.teacher.name;
                 const role = saved?.teacher_role || c.teacher.role;

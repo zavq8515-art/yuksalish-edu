@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { Course } from "@/data/courses";
+import { fetchLiveCourseBySlug, type LiveCourse } from "@/lib/courses";
 import { createClient } from "@/lib/supabase/client";
 import { parseLessonMaterials } from "@/lib/materials";
 
@@ -30,41 +30,65 @@ interface LiveTeacher {
   avatar: string | null;
 }
 
-export default function CourseDetailLiveClient({ course }: { course: Course }) {
-  const [livePrice, setLivePrice] = useState(course.priceLabel);
+export default function CourseDetailLiveClient({
+  slug,
+  initialCourse,
+}: {
+  slug: string;
+  initialCourse: LiveCourse | null;
+}) {
+  const [course, setCourse] = useState<LiveCourse | null>(initialCourse);
+  const [livePrice, setLivePrice] = useState(
+    initialCourse?.priceLabel || "290 000 so'm"
+  );
   const [lessons, setLessons] = useState<LiveLessonRow[]>([]);
   const [liveTeacher, setLiveTeacher] = useState<LiveTeacher>({
-    name: course.teacher.name,
-    role: course.teacher.role,
-    bio: course.teacher.bio,
-    avatar: course.teacher.avatar || null,
+    name: initialCourse?.teacher.name || "Imron Yuksalish ustozi",
+    role: initialCourse?.teacher.role || "Fan o'qituvchisi",
+    bio:
+      initialCourse?.teacher.bio ||
+      "Tajribali mutaxassis va amaliyotchi ustoz.",
+    avatar: initialCourse?.teacher.avatar || null,
   });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const supabase = createClient();
-    if (!supabase) {
-      setLoading(false);
-      return;
-    }
 
     async function loadLiveData() {
+      const resolvedCourse = await fetchLiveCourseBySlug(slug);
+      if (resolvedCourse) {
+        setCourse(resolvedCourse);
+        setLivePrice(resolvedCourse.priceLabel);
+        setLiveTeacher((prev) => ({
+          name: resolvedCourse.teacher.name || prev.name,
+          role: resolvedCourse.teacher.role || prev.role,
+          bio: resolvedCourse.teacher.bio || prev.bio,
+          avatar: resolvedCourse.teacher.avatar || prev.avatar,
+        }));
+      }
+
+      if (!supabase) {
+        setLoading(false);
+        return;
+      }
+
       const [priceRes, lessonsRes, teacherRes] = await Promise.all([
-        supabase!
+        supabase
           .from("course_settings")
           .select("price_label")
-          .eq("course_slug", course.slug)
+          .eq("course_slug", slug)
           .maybeSingle(),
-        supabase!
+        supabase
           .from("lessons")
           .select("*")
-          .eq("course_slug", course.slug)
+          .eq("course_slug", slug)
           .order("module_number", { ascending: true })
           .order("created_at", { ascending: true }),
-        supabase!
+        supabase
           .from("course_teachers")
           .select("teacher_name, teacher_role, teacher_bio, avatar_url")
-          .eq("course_slug", course.slug)
+          .eq("course_slug", slug)
           .maybeSingle(),
       ]);
 
@@ -78,10 +102,22 @@ export default function CourseDetailLiveClient({ course }: { course: Course }) {
 
       if (teacherRes.data) {
         setLiveTeacher({
-          name: teacherRes.data.teacher_name || course.teacher.name,
-          role: teacherRes.data.teacher_role || course.teacher.role,
-          bio: teacherRes.data.teacher_bio || course.teacher.bio,
-          avatar: teacherRes.data.avatar_url || course.teacher.avatar || null,
+          name:
+            teacherRes.data.teacher_name ||
+            resolvedCourse?.teacher.name ||
+            "Imron Yuksalish ustozi",
+          role:
+            teacherRes.data.teacher_role ||
+            resolvedCourse?.teacher.role ||
+            "Fan o'qituvchisi",
+          bio:
+            teacherRes.data.teacher_bio ||
+            resolvedCourse?.teacher.bio ||
+            "Tajribali mutaxassis.",
+          avatar:
+            teacherRes.data.avatar_url ||
+            resolvedCourse?.teacher.avatar ||
+            null,
         });
       }
 
@@ -89,7 +125,36 @@ export default function CourseDetailLiveClient({ course }: { course: Course }) {
     }
 
     loadLiveData();
-  }, [course.slug, course.teacher.avatar, course.teacher.bio, course.teacher.name, course.teacher.role]);
+  }, [slug]);
+
+  if (!course && loading) {
+    return (
+      <main className="flex-1 flex items-center justify-center p-12 text-sm text-on-surface-variant">
+        Kurs ma&apos;lumotlari yuklanmoqda...
+      </main>
+    );
+  }
+
+  if (!course) {
+    return (
+      <main className="flex-1 flex items-center justify-center p-12">
+        <div className="max-w-md w-full bg-surface-lowest border border-outline-variant rounded-2xl p-8 text-center space-y-4">
+          <h1 className="font-display text-2xl font-bold text-primary">
+            Kurs topilmadi
+          </h1>
+          <p className="text-sm text-on-surface-variant">
+            Ushbu manzildagi kurs o&apos;chirilgan yoki hali yaratilmagan.
+          </p>
+          <Link
+            href="/fanlar"
+            className="inline-flex px-5 py-2.5 rounded-lg bg-secondary text-on-secondary hover:bg-primary text-sm font-semibold"
+          >
+            Barcha fanlar va kurslarga qaytish
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   // Group real lessons by module_number
   const moduleGroups: ModuleGroup[] = [];

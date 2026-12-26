@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { COURSES } from "@/data/courses";
+import {
+  fetchLiveCourses,
+  mapStaticToLiveCourses,
+  type LiveCourse,
+} from "@/lib/courses";
 import { createClient } from "@/lib/supabase/client";
 
 interface UserProfile {
@@ -39,6 +43,9 @@ const demoHomeworks = [
 export default function DashboardClient() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [courses, setCourses] = useState<LiveCourse[]>(() =>
+    mapStaticToLiveCourses()
+  );
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [completedMap, setCompletedMap] = useState<Record<string, string[]>>(
     {}
@@ -50,6 +57,10 @@ export default function DashboardClient() {
       setLoading(false);
       return;
     }
+
+    fetchLiveCourses().then((live) => {
+      if (live.length > 0) setCourses(live);
+    });
 
     async function loadUser() {
       const { data } = await supabase!.auth.getUser();
@@ -274,7 +285,7 @@ export default function DashboardClient() {
               Mavjud fanlar
             </span>
             <p className="font-mono text-2xl font-semibold text-primary tabular-nums">
-              {COURSES.length} ta fan
+              {courses.length} ta kurs
             </p>
             <span className="text-xs text-success">Barchasiga kirish ochiq</span>
           </article>
@@ -331,16 +342,9 @@ export default function DashboardClient() {
             </div>
 
             <div className="flex flex-col gap-3">
-              {COURSES.map((course) => {
-                const sampleTotal = course.modules.reduce(
-                  (acc, m) => acc + m.sampleLessons.length,
-                  0
-                );
+              {courses.map((course) => {
                 const doneCount = (completedMap[course.slug] || []).length;
-                const percent =
-                  sampleTotal > 0
-                    ? Math.round((doneCount / sampleTotal) * 100)
-                    : 0;
+                const percent = doneCount > 0 ? Math.min(100, doneCount * 10) : 0;
 
                 return (
                   <div
@@ -353,8 +357,7 @@ export default function DashboardClient() {
                           {course.name}
                         </h3>
                         <p className="text-xs text-on-surface-variant mt-0.5">
-                          {course.category} • {doneCount} / {sampleTotal} namuna
-                          dars bajarildi
+                          {course.category} • {doneCount} ta dars tugatildi
                         </p>
                       </div>
                       <Link

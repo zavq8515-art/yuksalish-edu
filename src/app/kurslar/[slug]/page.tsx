@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { COURSES, getCourseBySlug } from "@/data/courses";
+import { mapStaticToLiveCourses } from "@/lib/courses";
 import CourseDetailLiveClient from "@/components/CourseDetailLiveClient";
 
 interface PageProps {
@@ -18,7 +18,9 @@ export async function generateMetadata({
   const course = getCourseBySlug(slug);
   if (!course) {
     return {
-      title: "Kurs topilmadi — Imron Yuksalish",
+      title: `Kurs — Imron Yuksalish (imron-yuksalish.uz)`,
+      description:
+        "Imron Yuksalish platformasidagi zamonaviy onlayn kurslar va kasbiy darslar.",
     };
   }
   return {
@@ -29,11 +31,8 @@ export async function generateMetadata({
 
 export default async function CourseDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const course = getCourseBySlug(slug);
+  const initialCourse =
+    mapStaticToLiveCourses().find((c) => c.slug === slug) ?? null;
 
-  if (!course) {
-    notFound();
-  }
-
-  return <CourseDetailLiveClient course={course} />;
+  return <CourseDetailLiveClient slug={slug} initialCourse={initialCourse} />;
 }

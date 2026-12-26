@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { COURSES } from "@/data/courses";
+import {
+  fetchLiveCourses,
+  mapStaticToLiveCourses,
+  type LiveCourse,
+} from "@/lib/courses";
 import { createClient } from "@/lib/supabase/client";
 import {
   parseLessonMaterials,
@@ -62,8 +66,13 @@ export default function TeacherDashboardClient() {
     "darslar"
   );
 
+  // Live courses list
+  const [courses, setCourses] = useState<LiveCourse[]>(() =>
+    mapStaticToLiveCourses()
+  );
+
   // Add lesson form state
-  const [courseSlug, setCourseSlug] = useState(COURSES[0].slug);
+  const [courseSlug, setCourseSlug] = useState("matematika");
   const [moduleNumber, setModuleNumber] = useState(1);
   const [lessonTitle, setLessonTitle] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
@@ -89,8 +98,8 @@ export default function TeacherDashboardClient() {
 
   const allowedCourses =
     assignedSlugs.length > 0 && userRole !== "admin"
-      ? COURSES.filter((c) => assignedSlugs.includes(c.slug))
-      : COURSES;
+      ? courses.filter((c) => assignedSlugs.includes(c.slug))
+      : courses;
 
   useEffect(() => {
     const supabase = createClient();
@@ -131,6 +140,15 @@ export default function TeacherDashboardClient() {
       }
 
       setStatus("allowed");
+
+      // Load live courses
+      const liveCourses = await fetchLiveCourses();
+      if (liveCourses.length > 0) {
+        setCourses(liveCourses);
+        setCourseSlug((prev) =>
+          liveCourses.some((c) => c.slug === prev) ? prev : liveCourses[0].slug
+        );
+      }
 
       // Check which courses are assigned to this teacher by email
       let mySlugs: string[] = [];
@@ -214,7 +232,7 @@ export default function TeacherDashboardClient() {
   }, []);
 
   function getCourseName(slug: string) {
-    return COURSES.find((c) => c.slug === slug)?.name || slug;
+    return courses.find((c) => c.slug === slug)?.name || slug;
   }
 
   async function handleAddLesson(e: FormEvent<HTMLFormElement>) {

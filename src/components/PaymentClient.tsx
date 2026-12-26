@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { COURSES } from "@/data/courses";
+import {
+  fetchLiveCourses,
+  mapStaticToLiveCourses,
+  type LiveCourse,
+} from "@/lib/courses";
 import { createClient } from "@/lib/supabase/client";
 
 interface PaymentSettings {
@@ -59,7 +63,10 @@ function compressImageToDataUrl(file: File): Promise<string> {
 }
 
 export default function PaymentClient() {
-  const [selectedSlug, setSelectedSlug] = useState(COURSES[0].slug);
+  const [courses, setCourses] = useState<LiveCourse[]>(() =>
+    mapStaticToLiveCourses()
+  );
+  const [selectedSlug, setSelectedSlug] = useState("matematika");
   const [priceOverrides, setPriceOverrides] = useState<Record<string, string>>(
     {}
   );
@@ -83,6 +90,15 @@ export default function PaymentClient() {
     if (!supabase) return;
 
     async function loadData() {
+      // 0. Live courses list
+      const liveCourses = await fetchLiveCourses();
+      if (liveCourses.length > 0) {
+        setCourses(liveCourses);
+        setSelectedSlug((prev) =>
+          liveCourses.some((c) => c.slug === prev) ? prev : liveCourses[0].slug
+        );
+      }
+
       // 1. Live course prices
       const { data: csRows } = await supabase!
         .from("course_settings")
@@ -127,7 +143,7 @@ export default function PaymentClient() {
   }, []);
 
   const selectedCourse =
-    COURSES.find((c) => c.slug === selectedSlug) ?? COURSES[0];
+    courses.find((c) => c.slug === selectedSlug) ?? courses[0];
   const currentPrice =
     priceOverrides[selectedCourse.slug] || selectedCourse.priceLabel;
 
@@ -208,7 +224,7 @@ export default function PaymentClient() {
   }
 
   function getCourseName(slug: string) {
-    return COURSES.find((c) => c.slug === slug)?.name || slug;
+    return courses.find((c) => c.slug === slug)?.name || slug;
   }
 
   return (
@@ -266,7 +282,7 @@ export default function PaymentClient() {
                 onChange={(e) => setSelectedSlug(e.target.value)}
                 className="px-4 py-3 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface"
               >
-                {COURSES.map((c) => (
+                {courses.map((c) => (
                   <option key={c.slug} value={c.slug}>
                     {c.name} — {priceOverrides[c.slug] || c.priceLabel}
                   </option>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import type { Course } from "@/data/courses";
+import { fetchLiveCourseBySlug, type LiveCourse } from "@/lib/courses";
 import { createClient } from "@/lib/supabase/client";
 import { getEmbedVideoUrl } from "@/lib/video";
 import {
@@ -40,7 +40,17 @@ interface LessonCommentItem {
   created_at: string;
 }
 
-export default function LessonRoomClient({ course }: { course: Course }) {
+export default function LessonRoomClient({
+  slug,
+  initialCourse,
+}: {
+  slug: string;
+  initialCourse: LiveCourse | null;
+}) {
+  const [courseName, setCourseName] = useState(
+    initialCourse?.name || slug
+  );
+  const course = { slug, name: courseName };
   const [lessons, setLessons] = useState<LessonItem[]>([]);
   const [loadingLessons, setLoadingLessons] = useState(true);
   const [activeLessonId, setActiveLessonId] = useState<string>("");
@@ -72,6 +82,11 @@ export default function LessonRoomClient({ course }: { course: Course }) {
     }
 
     async function loadFromSupabase() {
+      const resolvedCourse = await fetchLiveCourseBySlug(slug);
+      if (resolvedCourse?.name) {
+        setCourseName(resolvedCourse.name);
+      }
+
       // 100% faqat Admin / O'qituvchi yuklagan haqiqiy darslarni modul tartibida olish
       const { data: lessonRows } = await supabase!
         .from("lessons")

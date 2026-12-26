@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import LessonRoomClient from "@/components/LessonRoomClient";
 import { COURSES, getCourseBySlug } from "@/data/courses";
+import { mapStaticToLiveCourses } from "@/lib/courses";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -17,21 +17,21 @@ export async function generateMetadata({
   const { slug } = await params;
   const course = getCourseBySlug(slug);
   if (!course) {
-    return { title: "Dars topilmadi — Imron Yuksalish" };
+    return {
+      title: "Dars xonasi — Imron Yuksalish",
+      description: "Video darslar, fayllar va uy vazifalari.",
+    };
   }
   return {
     title: `${course.name} — Dars xonasi | Imron Yuksalish`,
-    description: `${course.name} fani bo'yicha video darslar, PDF konspektlar va uy vazifalari.`,
+    description: `${course.name} fani bo'yicha video darslar, fayllar va uy vazifalari.`,
   };
 }
 
 export default async function DarsXonasiPage({ params }: PageProps) {
   const { slug } = await params;
-  const course = getCourseBySlug(slug);
+  const initialCourse =
+    mapStaticToLiveCourses().find((c) => c.slug === slug) ?? null;
 
-  if (!course) {
-    notFound();
-  }
-
-  return <LessonRoomClient course={course} />;
+  return <LessonRoomClient slug={slug} initialCourse={initialCourse} />;
 }
